@@ -6,6 +6,7 @@ import {
   deleteAccount,
   fetchAccountByName,
   createAccount,
+  createAccountRaw,
 } from "../../utils/account";
 import {
   addTransactionLegacy,
@@ -13,6 +14,7 @@ import {
   TestInsertTransactionInputWithoutUserId,
 } from "../../utils/transaction";
 import { getMonthsForRtaCategory } from "../../utils/appSnapshot";
+import { type AccountDto } from "../../../features/budget/core/account/account.types";
 
 describe("Account - Delete", () => {
   let cookie: string;
@@ -20,6 +22,165 @@ describe("Account - Delete", () => {
   beforeEach(async () => {
     await registerUser();
     cookie = await login();
+  });
+
+  describe("Response DTO", () => {
+    it("Should return the expected DTO when deleting an account without transactions", async () => {
+      const { id } = await createAccountAndReturn(cookie, {
+        name: "test account",
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { status, body } = await deleteAccount(cookie, id);
+      expect(status).toBe(200);
+
+      const expectedDeletedAccount: AccountDto = {
+        id,
+        name: "test account",
+        type: "BANK",
+        balance: 0,
+        deletable: true,
+        position: 0,
+        open: true,
+      };
+
+      expect(body).toEqual({
+        deleted: {
+          account: expectedDeletedAccount,
+          transactions: {},
+        },
+        updated: {
+          accounts: [],
+          months: {},
+        },
+      });
+    });
+    it("Should delete an account and return the updated positions of subsequent accounts", async () => {
+      await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { id: bankId1 } = await createAccountAndReturn(cookie, {
+        name: "test account",
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { id: bankId2 } = await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { id: bankId3 } = await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      await createAccountAndReturn(cookie, {
+        type: "CREDIT_CARD",
+        balance: 0,
+      });
+
+      const { status, body } = await deleteAccount(cookie, bankId1);
+      expect(status).toBe(200);
+
+      const expectedDeletedAccount: AccountDto = {
+        id: bankId1,
+        name: "test account",
+        type: "BANK",
+        balance: 0,
+        deletable: true,
+        position: 1,
+        open: true,
+      };
+
+      expect(body).toEqual({
+        deleted: {
+          account: expectedDeletedAccount,
+          transactions: {},
+        },
+        updated: {
+          accounts: [
+            { id: bankId2, position: 1 },
+            { id: bankId3, position: 2 },
+          ],
+          months: {},
+        },
+      });
+    });
+    it("Should delete the first bank account and shift subsequent account positions", async () => {
+      const { id: bankId1 } = await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { id: bankId2 } = await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { id: bankId3 } = await createAccountAndReturn(cookie, {
+        type: "BANK",
+        balance: 0,
+      });
+
+      const { status, body } = await deleteAccount(cookie, bankId1);
+
+      expect(status).toBe(200);
+
+      expect(body.updated.accounts).toEqual([
+        { id: bankId2, position: 0 },
+        { id: bankId3, position: 1 },
+      ]);
+    });
+    it("Should return the deleted initial balance transaction and updated RTA months", async () => {
+      const { body: createDto } = await createAccountRaw(cookie, {
+        type: "BANK",
+        balance: 100,
+        name: "test account",
+      });
+
+      const initialTransaction = createDto.created.transaction!;
+      const bankId1 = createDto.created.account.id;
+
+      const { status, body } = await deleteAccount(cookie, bankId1);
+
+      expect(status).toBe(200);
+
+      expect(body).toEqual({
+        deleted: {
+          account: expect.objectContaining({
+            id: bankId1,
+          }),
+          transactions: {
+            [initialTransaction.id]: initialTransaction,
+          },
+        },
+        updated: {
+          accounts: [],
+          months: expect.any(Object),
+        },
+      });
+
+      for (const [key, month] of Object.entries(body.updated.months)) {
+        expect(key).toEqual(expect.any(String));
+
+        expect(month).toEqual(
+          expect.objectContaining({
+            id: expect.any(String),
+            categoryId: expect.any(String),
+            month: expect.any(String),
+            assigned: expect.any(Number),
+            available: expect.any(Number),
+            activity: expect.any(Number),
+          })
+        );
+
+        expect(key).toBe(month.id);
+      }
+    });
   });
   describe("Error Cases", () => {
     it("Should return 404 if account not owned by user", async () => {
