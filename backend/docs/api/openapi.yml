@@ -11,6 +11,8 @@ paths:
   # Account
   /budget/account:
     $ref: "./paths/account/create.yml"
+  /budget/account/{accountId}:
+    $ref: "./paths/account/delete.yml"
 
   # Memos
   /budget/memo/{id}:
@@ -112,6 +114,10 @@ components:
     # Account responses
     CreateAccountResponse:
       $ref: "./schemas/responses/account/createAccount.yml#/CreateAccountResponse"
+    DeleteAccountResponse:
+      $ref: "./schemas/responses/account/deleteAccount.yml#/DeleteAccountResponse"
+    AccountPositionPatch:
+      $ref: "./schemas/responses/account/patches/accountPositionPatch.yml#/AccountPositionPatch"
 
     # Transaction responses
     CreateTransactionResponse:

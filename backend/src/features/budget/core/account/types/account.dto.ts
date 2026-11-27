@@ -51,3 +51,54 @@ export type CreateAccountDto = Readonly<{
     months: Record<string, MonthDto>;
   };
 }>;
+
+/**
+ * DTO returned after an account deletion operation.
+ *
+ * Structure:
+ *
+ * - `deleted.account`:
+ *   The account deleted by the operation.
+ *
+ * - `deleted.transactions`:
+ *   Transactions deleted alongside the account, keyed by transaction ID.
+ *
+ * - `updated.accounts`:
+ *   Accounts whose positions were shifted following the deletion.
+ *   Each entry contains the account ID and its new zero-based position.
+ *
+ * - `updated.months`:
+ *   Budget months whose aggregates were affected by the account deletion,
+ *   keyed by month ID.
+ */
+export type DeleteAccountDto = Readonly<{
+  deleted: {
+    account: AccountDto;
+    transactions: Record<string, TransactionNormalDto>;
+  };
+  updated: {
+    accounts: AccountPositionPatch[];
+    months: Record<string, MonthDto>;
+  };
+}>;
+
+/**
+ * Represents a minimal state update for an account group affected by a repositioning/delete operation.
+ *
+ * This structure is used as part of a patch-based state reconciliation model, where only
+ * the fields affected by ordering changes are returned instead of full account entities.
+ *
+ * An account position patch is emitted when an account is:
+ * - repositioned
+ * - deleted
+ *
+ * It only includes fields required to correctly reconstruct ordering state on the client.
+ *
+ * Fields:
+ * - `id`: Unique identifier of the account id
+ * - `position`: New zero-based position within its type
+ */
+export type AccountPositionPatch = {
+  id: string;
+  position: number;
+};
