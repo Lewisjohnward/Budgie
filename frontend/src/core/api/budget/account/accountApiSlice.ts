@@ -1,10 +1,18 @@
 import { apiSlice } from "../../apiSlice";
-import { CreateAccountInput, CreateAccountResult } from "./types";
+import {
+  CreateAccountInput,
+  CreateAccountResult,
+  DeleteAccountResult,
+} from "./types";
 import { toCreateAccountRequest } from "./mappers/toRequest";
-import { toCreateAccountResult } from "./mappers/toResponse";
+import {
+  toCreateAccountResult,
+  toDeleteAccountResult,
+} from "./mappers/toResponse";
 import { budgetSnapshotSlice } from "../budgetSnapshotSlice";
 import { applyOptimisticAccountCreate } from "./utils/applyOptimisticAccountCreate";
 import { AccountId } from "@/pages/budget/allocation/types/types";
+import { applyOptimisticAccountDelete } from "./utils/applyOptimisticAccountDelete";
 
 export const accountApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -62,13 +70,61 @@ export const accountApiSlice = apiSlice.injectEndpoints({
         );
       },
     }),
-    deleteAccount: builder.mutation<void, { accountId: string }>({
+    deleteAccount: builder.mutation<
+      DeleteAccountResult,
+      { accountId: AccountId }
+    >({
       query: (accountId) => ({
-        url: `/budget/account`,
+        url: `/budget/account/${accountId.accountId}`,
         method: "DELETE",
-        body: accountId,
       }),
-      invalidatesTags: ["Bootstrap"],
+
+      transformResponse: toDeleteAccountResult,
+
+      async onQueryStarted(input, { dispatch, queryFulfilled }) {
+        const optimisticPatch = dispatch(
+          budgetSnapshotSlice.util.updateQueryData(
+            "getBudgetSnapshot",
+            undefined,
+            (draft) => {
+              applyOptimisticAccountDelete(draft, input.accountId);
+            }
+          )
+        );
+
+        let data: DeleteAccountResult;
+
+        try {
+          ({ data } = await queryFulfilled);
+        } catch {
+          optimisticPatch.undo();
+          return;
+        }
+
+        dispatch(
+          budgetSnapshotSlice.util.updateQueryData(
+            "getBudgetSnapshot",
+            undefined,
+            (draft) => {
+              // The second pass is reconciliation against server truth
+              delete draft.accounts[data.deleted.account.id];
+              for (const transaction of Object.values(
+                data.deleted.transactions
+              )) {
+                delete draft.transactions[transaction.id];
+              }
+
+              for (const { id, position } of data.updated.accounts) {
+                draft.accounts[id].position = position;
+              }
+
+              for (const month of Object.values(data.updated.months)) {
+                draft.months[month.id] = month;
+              }
+            }
+          )
+        );
+      },
     }),
     editAccount: builder.mutation<void, any>({
       query: (accountId) => ({
