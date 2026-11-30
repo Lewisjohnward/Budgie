@@ -311,9 +311,9 @@ describe("accountApiSlice", () => {
         id: monthIds.rtaM1,
         categoryId: categoryIds.rta,
         month: "DD-YY",
-        activity: "0",
-        assigned: "0",
-        available: "250",
+        activity: 0,
+        assigned: 0,
+        available: 250,
       };
 
       server.use(
