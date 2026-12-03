@@ -1,12 +1,12 @@
 // used to toggle payee management modal
 import { createSlice } from "@reduxjs/toolkit/react";
 import { RootState } from "../store/store";
-import { Account } from "../types/NormalizedData";
+import { AccountBranded } from "../types/NormalizedData";
 
 export type dialogState = {
   managePayees: boolean;
   editAccount: boolean;
-  editingAccount: Account | null;
+  editingAccount: AccountBranded | null;
 };
 
 const initialState: dialogState = {

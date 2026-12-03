@@ -70,24 +70,21 @@ export const accountApiSlice = apiSlice.injectEndpoints({
         );
       },
     }),
-    deleteAccount: builder.mutation<
-      DeleteAccountResult,
-      { accountId: AccountId }
-    >({
+    deleteAccount: builder.mutation<DeleteAccountResult, AccountId>({
       query: (accountId) => ({
-        url: `/budget/account/${accountId.accountId}`,
+        url: `/budget/account/${accountId}`,
         method: "DELETE",
       }),
 
       transformResponse: toDeleteAccountResult,
 
-      async onQueryStarted(input, { dispatch, queryFulfilled }) {
+      async onQueryStarted(accountId, { dispatch, queryFulfilled }) {
         const optimisticPatch = dispatch(
           budgetSnapshotSlice.util.updateQueryData(
             "getBudgetSnapshot",
             undefined,
             (draft) => {
-              applyOptimisticAccountDelete(draft, input.accountId);
+              applyOptimisticAccountDelete(draft, accountId);
             }
           )
         );
