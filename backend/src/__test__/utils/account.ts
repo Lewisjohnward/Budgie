@@ -3,7 +3,10 @@ import app from "../../app";
 import { getAccounts } from "./getData";
 import { prisma } from "../../shared/prisma/client";
 import { type AddAccountInput } from "../../features/budget/core/account/account.schema";
-import { type CreateAccountDto } from "../../features/budget/core/account/account.types";
+import {
+  type DeleteAccountDto,
+  type CreateAccountDto,
+} from "../../features/budget/core/account/account.types";
 
 /**
  * Input type for creating accounts in tests,
@@ -24,12 +27,18 @@ export const toggleCloseAccount = async (cookie: string, accountId: string) => {
   return res;
 };
 
-export const deleteAccount = async (cookie: string, accountId: string) => {
+export const deleteAccount = async (
+  cookie: string,
+  accountId: string
+): Promise<{ status: number; body: DeleteAccountDto }> => {
   const res = await request(app)
     .delete(`/api/v1/budget/account/${accountId}`)
     .set("Authorization", `Bearer ${cookie}`);
 
-  return res;
+  return {
+    status: res.status,
+    body: res.body,
+  };
 };
 
 export async function fetchAccountByName(cookie: string, name: string) {
