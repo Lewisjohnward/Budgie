@@ -8,80 +8,49 @@ type MonthSlice = Pick<
 >;
 
 /**
- * Adjusts a list of monthly category data based on a change in assigned funds.
+ * Returns the given value if it is positive; otherwise, returns ZERO.
+ */
+const positive = (d: Decimal) => (d.gt(0) ? d : ZERO);
+
+/**
+ * Recalculates monthly category balances after a change to assigned funds.
  *
- * The function recalculates each month's `assigned` and `available` values.
- * The first month receives the direct change in assigned funds, and depending on the
- * before/after available amounts, a `carryOver` value is calculated and applied
- * to subsequent months to reflect the effect of crossing availability thresholds (e.g. from negative to positive).
+ * Applies the assigned change to the first month and propagates its effect
+ * through subsequent months using the change in positive available balance.
  *
- * @template M - A subtype of MonthSlice, representing the shape of a month object.
- * @param categoryMonths - The list of months to adjust (each with `month`, `activity`, `available`, `assigned`).
- * @param changeInAssigned - The amount to add to the first month's `assigned` value.
- * @returns A new array of months with updated `assigned` and `available` values.
+ * Only positive availability carries forward. As a result, changes that move
+ * a month's availability across zero (from negative to positive or vice versa)
+ * affect the amount carried into subsequent months.
+ *
+ * Each month's `available` value is adjusted by the incoming change, while
+ * subsequent months retain their original `assigned` values.
+ *
+ * @template M - A subtype of MonthSlice representing the shape of each month.
+ * @param categoryMonths - Chronologically ordered monthly category data.
+ * @param changeInAssigned - The amount to add to the first month's assigned funds.
+ * @returns A new array of months with recalculated `assigned` and `available` values.
  */
 export const calculateCategoryMonths = <M extends MonthSlice>(
   categoryMonths: M[],
   changeInAssigned: Decimal
 ): M[] => {
-  const clone = categoryMonths.map((m) => ({ ...m }));
+  let carryChange: Decimal = ZERO;
 
-  let carryOver: Decimal = ZERO;
-  return clone.map((month, i) => {
+  return categoryMonths.map((month, i) => {
     const isFirst = i === 0;
 
-    // Only change assigned of the first month
     const assigned = isFirst
       ? month.assigned.add(changeInAssigned)
       : month.assigned;
-
     const availableBefore = month.available;
+    const availableAfter = availableBefore.add(
+      isFirst ? changeInAssigned : carryChange
+    );
 
-    // Calculate the new available for the first month
-    const availableAfter = isFirst
-      ? availableBefore.add(changeInAssigned)
-      : availableBefore.add(carryOver);
+    // what flows to the next month is the change in max(0, available)
+    carryChange = positive(availableAfter).sub(positive(availableBefore));
 
-    if (isFirst) {
-      // went from -ve available to +ve
-      const crossedZeroFromNegative =
-        // went from +ve available to +ve
-        availableBefore.lt(0) && availableAfter.gt(0);
-      const stayedPositive = availableBefore.gte(0) && availableAfter.gt(0);
-      // went from +ve available to -ve
-      const crossedZeroFromPositive =
-        availableBefore.gte(0) && availableAfter.lte(0);
-
-      if (crossedZeroFromNegative) {
-        carryOver = availableAfter;
-      } else if (stayedPositive) {
-        carryOver = changeInAssigned;
-      } else if (crossedZeroFromPositive) {
-        carryOver = availableBefore.negated();
-      }
-    } else {
-      // Is following months
-      const crossedZeroFromNegative =
-        availableBefore.lt(0) && availableAfter.gt(0);
-
-      const stayedPositive = availableBefore.gte(0) && availableAfter.gte(0);
-
-      if (crossedZeroFromNegative) {
-        carryOver = availableAfter;
-      } else if (stayedPositive) {
-        carryOver = availableAfter.sub(availableBefore);
-      } else {
-        carryOver = availableAfter.gt(0)
-          ? availableAfter.sub(availableBefore)
-          : ZERO;
-      }
-    }
-
-    return {
-      ...month,
-      assigned,
-      available: availableAfter,
-    };
+    return { ...month, assigned, available: availableAfter };
   });
 };
 
