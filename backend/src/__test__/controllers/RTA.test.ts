@@ -1772,6 +1772,36 @@ describe("RTA allocation", () => {
       expect(readyToAssignMonths[0].activity).toBe(0);
       expect(readyToAssignMonths[1].activity).toBe(0);
     });
+    it("should update RTA for future months when deleting outflow transaction", async () => {
+      await request(app)
+        .post("/api/v1/budget/transaction")
+        .set("Authorization", `Bearer ${cookie}`)
+        .send({
+          outflow: "10",
+          accountId: testAccount.id,
+        })
+        .expect(201);
+
+      const { transactions } = await getAccounts(cookie);
+
+      const outflowTransaction = Object.values(transactions).find(
+        (transaction) => transaction.outflow === 10
+      );
+
+      if (!outflowTransaction)
+        throw new Error("Unable to find outflow transaction");
+
+      await request(app)
+        .delete("/api/v1/budget/transaction")
+        .set("Authorization", `Bearer ${cookie}`)
+        .send({ transactionIds: [outflowTransaction.id] })
+        .expect(200);
+
+      const readyToAssignMonths = await getReadyToAssignMonths(cookie);
+
+      expect(readyToAssignMonths[0].activity).toBe(0);
+      expect(readyToAssignMonths[1].activity).toBe(0);
+    });
   });
 
   describe.skip("misc - need sorting", () => {

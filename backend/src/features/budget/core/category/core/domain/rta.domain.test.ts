@@ -5,6 +5,169 @@ const expectDecimalToBe = (received: Decimal, expected: number) =>
   expect(received.toNumber()).toBe(expected);
 
 describe("calculateRtaAvailablePerMonth", () => {
+  it("should not release money already taken by a future assignment when a later overspend lands", () => {
+    const rtaMonths = [
+      {
+        month: new Date("2025-03-01"),
+        activity: new Decimal(10),
+      },
+      {
+        month: new Date("2025-04-01"),
+        activity: new Decimal(10),
+      },
+      {
+        month: new Date("2025-05-01"),
+        activity: new Decimal(10),
+      },
+    ];
+
+    const assignedNegAvailableByMonth = {
+      "2025-03": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(-20),
+      },
+      "2025-04": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(0),
+      },
+      "2025-05": {
+        assigned: new Decimal(10),
+        negativeAvailable: new Decimal(0),
+      },
+    };
+
+    const updated = calculateRtaAvailablePerMonth(
+      rtaMonths,
+      assignedNegAvailableByMonth
+    );
+
+    expect(updated[0].available.toNumber()).toBe(0);
+    expect(updated[1].available.toNumber()).toBe(-10);
+    expect(updated[2].available.toNumber()).toBe(0);
+  });
+
+  it("should repay earlier unfunded assigned from later money before a future assignment takes it", () => {
+    const rtaMonths = [
+      {
+        month: new Date("2025-03-01"),
+        activity: new Decimal(10),
+      },
+      {
+        month: new Date("2025-04-01"),
+        activity: new Decimal(30),
+      },
+      {
+        month: new Date("2025-05-01"),
+        activity: new Decimal(30),
+      },
+    ];
+
+    const assignedNegAvailableByMonth = {
+      "2025-03": {
+        assigned: new Decimal(20),
+        negativeAvailable: new Decimal(0),
+      },
+      "2025-04": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(0),
+      },
+      "2025-05": {
+        assigned: new Decimal(30),
+        negativeAvailable: new Decimal(0),
+      },
+    };
+
+    const updated = calculateRtaAvailablePerMonth(
+      rtaMonths,
+      assignedNegAvailableByMonth
+    );
+
+    expect(updated[0].available.toNumber()).toBe(-10);
+    expect(updated[1].available.toNumber()).toBe(0);
+    expect(updated[2].available.toNumber()).toBe(20);
+  });
+
+  it("should carry an overspend into the next month while a future assignment is covered by the first month", () => {
+    const rtaMonths = [
+      {
+        month: new Date("2025-03-01"),
+        activity: new Decimal(100),
+      },
+      {
+        month: new Date("2025-04-01"),
+        activity: new Decimal(0),
+      },
+      {
+        month: new Date("2025-05-01"),
+        activity: new Decimal(0),
+      },
+    ];
+
+    const assignedNegAvailableByMonth = {
+      "2025-03": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(-30),
+      },
+      "2025-04": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(0),
+      },
+      "2025-05": {
+        assigned: new Decimal(60),
+        negativeAvailable: new Decimal(0),
+      },
+    };
+
+    const updated = calculateRtaAvailablePerMonth(
+      rtaMonths,
+      assignedNegAvailableByMonth
+    );
+
+    expect(updated[0].available.toNumber()).toBe(40);
+    expect(updated[1].available.toNumber()).toBe(10);
+    expect(updated[2].available.toNumber()).toBe(10);
+  });
+
+  it("should go negative when an overspend is larger than the next month's remaining money", () => {
+    const rtaMonths = [
+      {
+        month: new Date("2025-03-01"),
+        activity: new Decimal(50),
+      },
+      {
+        month: new Date("2025-04-01"),
+        activity: new Decimal(50),
+      },
+      {
+        month: new Date("2025-05-01"),
+        activity: new Decimal(0),
+      },
+    ];
+
+    const assignedNegAvailableByMonth = {
+      "2025-03": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(-70),
+      },
+      "2025-04": {
+        assigned: new Decimal(0),
+        negativeAvailable: new Decimal(0),
+      },
+      "2025-05": {
+        assigned: new Decimal(40),
+        negativeAvailable: new Decimal(0),
+      },
+    };
+
+    const updated = calculateRtaAvailablePerMonth(
+      rtaMonths,
+      assignedNegAvailableByMonth
+    );
+
+    expect(updated[0].available.toNumber()).toBe(10);
+    expect(updated[1].available.toNumber()).toBe(-10);
+    expect(updated[2].available.toNumber()).toBe(-10);
+  });
   it("should preserve zeros when all values are initially zero", () => {
     const rtaMonths = [
       {
@@ -38,7 +201,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -79,7 +242,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -128,7 +291,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -170,7 +333,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, -5);
@@ -211,7 +374,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -252,7 +415,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -293,7 +456,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -333,7 +496,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 0);
@@ -374,7 +537,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 0);
@@ -415,7 +578,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 10);
@@ -456,7 +619,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, -10);
@@ -497,7 +660,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, -10);
@@ -538,7 +701,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 0);
@@ -579,7 +742,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 0);
@@ -628,7 +791,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 0);
@@ -670,7 +833,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, 1);
@@ -711,7 +874,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updated = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updated[0].available, -33);
@@ -752,7 +915,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, -10);
@@ -793,7 +956,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, 0);
@@ -834,7 +997,7 @@ describe("calculateRtaAvailablePerMonth", () => {
 
     const updatedRtaMonths = calculateRtaAvailablePerMonth(
       rtaMonths,
-      assignedNegAvailableByMonth,
+      assignedNegAvailableByMonth
     );
 
     expectDecimalToBe(updatedRtaMonths[0].available, -1325.72);

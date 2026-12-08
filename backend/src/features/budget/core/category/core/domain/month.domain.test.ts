@@ -2,6 +2,76 @@ import { Decimal } from "@prisma/client/runtime/library";
 import { calculateCategoryMonths } from "./month.domain";
 
 describe("calculateCategoryMonths", () => {
+  it("should propagate the lost carry when a following month goes from positive to negative", () => {
+    const categoryMonths = [
+      {
+        month: new Date("2025-04-01"),
+        assigned: new Decimal(10),
+        activity: new Decimal(-5),
+        available: new Decimal(5),
+      },
+      {
+        month: new Date("2025-05-01"),
+        assigned: new Decimal(0),
+        activity: new Decimal(-2),
+        available: new Decimal(3),
+      },
+      {
+        month: new Date("2025-06-01"),
+        assigned: new Decimal(0),
+        activity: new Decimal(-1),
+        available: new Decimal(2),
+      },
+      {
+        month: new Date("2025-07-01"),
+        assigned: new Decimal(0),
+        activity: new Decimal(0),
+        available: new Decimal(2),
+      },
+    ];
+
+    const updatedMonths = calculateCategoryMonths(
+      categoryMonths,
+      new Decimal(-10)
+    );
+
+    expect(updatedMonths[0].available.toFixed(2)).toBe("-5.00");
+    expect(updatedMonths[1].available.toFixed(2)).toBe("-2.00");
+    expect(updatedMonths[2].available.toFixed(2)).toBe("-1.00");
+    expect(updatedMonths[3].available.toFixed(2)).toBe("0.00");
+  });
+
+  it("should not leave stale carry in later months after a following month turns negative", () => {
+    const categoryMonths = [
+      {
+        month: new Date("2025-04-01"),
+        assigned: new Decimal(10),
+        activity: new Decimal(0),
+        available: new Decimal(10),
+      },
+      {
+        month: new Date("2025-05-01"),
+        assigned: new Decimal(0),
+        activity: new Decimal(-4),
+        available: new Decimal(6),
+      },
+      {
+        month: new Date("2025-06-01"),
+        assigned: new Decimal(0),
+        activity: new Decimal(0),
+        available: new Decimal(6),
+      },
+    ];
+
+    const updatedMonths = calculateCategoryMonths(
+      categoryMonths,
+      new Decimal(-10)
+    );
+
+    expect(updatedMonths[0].available.toFixed(2)).toBe("0.00");
+    expect(updatedMonths[1].available.toFixed(2)).toBe("-4.00");
+    expect(updatedMonths[2].available.toFixed(2)).toBe("0.00");
+  });
   it("should add funds to the first month and carry forward available", () => {
     const categoryMonths = [
       {
