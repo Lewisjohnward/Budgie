@@ -27,13 +27,20 @@ export type DetailedTransaction = {
   outflow: number;
 };
 
-export type AccountOverview = {
+type AccountOverviewBase = {
   name: string;
-  type: "BANK" | "CREDIT_CARD" | "ALL_ACCOUNTS";
   balance: number;
   transactions: DetailedTransaction[];
-  id: string;
 };
+
+export type AccountOverview =
+  | (AccountOverviewBase & {
+    type: "BANK" | "CREDIT_CARD";
+    id: AccountId;
+  })
+  | (AccountOverviewBase & {
+    type: "ALL_ACCOUNTS";
+  });
 
 export type CategoriesById = Record<
   CategoryId,

@@ -11,6 +11,7 @@ import {
   useEditTransactionMutation,
 } from "@/core/api/budget/transaction/transactionApiSlice";
 import {
+  AccountId,
   asAccountId,
   asCategoryId,
   asPayeeId,
@@ -81,11 +82,22 @@ const defaultTransactionEditorState = {
   editingTransactionId: undefined,
 };
 
-export const useTransactionEditor = (accountId: string) => {
+type TransactionEditorContext =
+  | {
+    type: "ACCOUNT";
+    accountId: AccountId;
+  }
+  | {
+    type: "ALL_ACCOUNTS";
+  };
+
+export const useTransactionEditor = (context: TransactionEditorContext) => {
   const [createTransaction] = useCreateTransactionMutation();
   const [editTransaction] = useEditTransactionMutation();
   const [transactionEditorState, setTransactionEditorState] =
     useState<TransactionEditorState>(defaultTransactionEditorState);
+
+  const accountId = context.type === "ACCOUNT" ? context.accountId : undefined;
 
   const transactionForm: TransactionForm = useForm<TransactionFormData>({
     defaultValues: {
