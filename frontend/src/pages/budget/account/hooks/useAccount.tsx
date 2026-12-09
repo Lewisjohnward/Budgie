@@ -15,7 +15,11 @@ export const useAccount = (accountId: AccountId) => {
     numberOfUncategorisedTransactions,
   } = useAccountData({ accountId });
   const transactionTable = useTransactionTable(selectedAccount);
-  const transactionEditor = useTransactionEditor(selectedAccount.id);
+  const transactionEditor = useTransactionEditor(
+    selectedAccount.type === "ALL_ACCOUNTS"
+      ? { type: "ALL_ACCOUNTS" }
+      : { type: "ACCOUNT", accountId: selectedAccount.id }
+  );
 
   const handleRowSelection = (
     e: React.MouseEvent<HTMLTableRowElement, MouseEvent>,
@@ -44,12 +48,13 @@ export const useAccount = (accountId: AccountId) => {
     transactionTable.onRowSelection(e, row);
   };
 
-  // Reset table selection state and form state when account changes
+  const selectedAccountKey =
+    selectedAccount.type === "ALL_ACCOUNTS" ? "all" : selectedAccount.id;
+
   useEffect(() => {
     transactionTable.table.resetRowSelection();
     transactionEditor.cancel();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedAccount.id]);
+  }, [selectedAccountKey]);
 
   const openTransactionEditor = () => {
     transactionTable.cancelSelection();

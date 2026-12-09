@@ -88,22 +88,24 @@ export const useAccountData = ({
   const sumBalance = accounts.reduce((acc, val) => acc + val.balance, 0);
 
   // create account overview object
-  const selectedAccount: AccountOverview =
-    chosenAccount === "all"
-      ? {
-        name: "All Accounts",
-        type: "ALL_ACCOUNTS",
-        balance: sumBalance,
-        transactions: detailedTransactions,
-        id: "all",
-      }
-      : {
-        name: chosenAccount.name,
-        type: chosenAccount.type,
-        balance: chosenAccount.balance,
-        transactions: detailedTransactions,
-        id: accountId,
-      };
+  const selectedAccount: AccountOverview = useMemo(
+    () =>
+      chosenAccount === "all"
+        ? {
+          name: "All Accounts",
+          type: "ALL_ACCOUNTS",
+          balance: sumBalance,
+          transactions: detailedTransactions,
+        }
+        : {
+          name: chosenAccount.name,
+          type: chosenAccount.type,
+          balance: chosenAccount.balance,
+          transactions: detailedTransactions,
+          id: accountId,
+        },
+    [chosenAccount, sumBalance, detailedTransactions, accountId]
+  );
 
   const accountsAvailable = accounts.length > 0;
 

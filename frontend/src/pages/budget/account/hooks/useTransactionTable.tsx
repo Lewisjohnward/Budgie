@@ -21,7 +21,8 @@ const GLOBAL_FILTER_COLUMN_IDS = [
 ];
 
 export const useTransactionTable = (account: AccountOverview) => {
-  const { transactions, id } = account;
+  const { transactions, type } = account;
+  const isAllAccounts = type === "ALL_ACCOUNTS";
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [_, setLastRowSelection] = useState<RowSelectionState>({});
@@ -31,9 +32,9 @@ export const useTransactionTable = (account: AccountOverview) => {
 
   const columnVisibility = useMemo(
     () => ({
-      account: id === "all",
+      account: isAllAccounts,
     }),
-    [id]
+    [isAllAccounts]
   );
 
   // const tableSorting = useMemo(
