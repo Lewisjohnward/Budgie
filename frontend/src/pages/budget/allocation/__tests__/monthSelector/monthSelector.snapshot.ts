@@ -114,12 +114,14 @@ export const snapshot: ApiBudgetSnapshot = {
 
   monthKeys: [monthKey, "2026-08"],
   accounts: {
-    [accountIds.checking]: createAccount(accountIds.checking, { balance: -10 }),
+    [accountIds.checking1]: createAccount(accountIds.checking1, {
+      balance: -10,
+    }),
   },
   transactions: {
     [transactionIds.groceries]: createNormalTransaction({
       id: transactionIds.groceries,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.uncategorised,
       outflow: 10,
     }),

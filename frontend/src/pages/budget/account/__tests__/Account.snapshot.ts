@@ -71,7 +71,7 @@ export const baseSnapshot: ApiBudgetSnapshot = {
 
   monthKeys: [monthKey],
   accounts: {
-    [accountIds.checking]: createAccount(accountIds.checking, { balance: 0 }),
+    [accountIds.checking1]: createAccount(accountIds.checking1, { balance: 0 }),
   },
   transactions: {},
   payees: {},

@@ -66,7 +66,7 @@ export const baseSnapshot: ApiBudgetSnapshot = {
 
   monthKeys: [monthKey],
   accounts: {
-    [accountIds.checking]: createAccount(accountIds.checking, {
+    [accountIds.checking1]: createAccount(accountIds.checking1, {
       balance: 0,
       name: "test-account",
     }),
@@ -74,28 +74,28 @@ export const baseSnapshot: ApiBudgetSnapshot = {
   transactions: {
     [transactionIds.groceries]: createNormalTransaction({
       id: transactionIds.groceries,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       memo: "test transaction 1",
       outflow: 10,
     }),
     [transactionIds.groceries2]: createNormalTransaction({
       id: transactionIds.groceries2,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       memo: "test transaction 2",
       outflow: 10,
     }),
     [transactionIds.groceries3]: createNormalTransaction({
       id: transactionIds.groceries3,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       memo: "test transaction 3",
       outflow: 10,
     }),
     [transactionIds.groceries4]: createNormalTransaction({
       id: transactionIds.groceries4,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       memo: "test transaction 4",
       outflow: 10,

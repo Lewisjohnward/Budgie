@@ -23,7 +23,7 @@ const setupTransactionEditorTest = async (snapshot: ApiBudgetSnapshot) => {
   setSnapshot(snapshot);
   server.use(createTransactionHandler);
   renderAccountPage();
-  await assertAccountTitle("test-account");
+  await assertAccountTitle("test-account 1");
   return setupUser();
 };
 
@@ -44,7 +44,7 @@ describe("transaction editor row", () => {
   });
 
   it("creates a transaction when the user clicks submit", async () => {
-    await assertAccountTitle("test-account");
+    await assertAccountTitle("test-account 1");
 
     await openTransactionEditor(user);
 

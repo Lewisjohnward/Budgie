@@ -80,7 +80,7 @@ describe("accountApiSlice - deleteAccount", () => {
     },
     monthKeys: [monthKey],
     accounts: {
-      [accountIds.checking]: createAccount(accountIds.checking, {
+      [accountIds.checking1]: createAccount(accountIds.checking1, {
         balance: 0,
       }),
     },
@@ -121,7 +121,7 @@ describe("accountApiSlice - deleteAccount", () => {
     return result.data;
   };
 
-  const checkingAccountId = asAccountId(accountIds.checking);
+  const checkingAccountId = asAccountId(accountIds.checking1);
   const savingsId = asAccountId("savings-account-id");
   const checkingTransactionId = asTransactionId("checking-transaction-id");
 
@@ -140,7 +140,7 @@ describe("accountApiSlice - deleteAccount", () => {
   const snapshotWithTwoAccounts: ApiBudgetSnapshot = {
     ...baseSnapshot,
     accounts: {
-      [accountIds.checking]: createAccount(accountIds.checking, {
+      [accountIds.checking1]: createAccount(accountIds.checking1, {
         balance: 100,
         position: 0,
       }),
@@ -157,7 +157,7 @@ describe("accountApiSlice - deleteAccount", () => {
   const deleteAccountResponse: DeleteAccountResponse = {
     deleted: {
       account: {
-        id: accountIds.checking,
+        id: accountIds.checking1,
         name: "test",
         position: 0,
         open: true,
@@ -293,14 +293,14 @@ describe("accountApiSlice - deleteAccount", () => {
 
     await vi.waitFor(() => {
       expect(Object.keys(getSnapshot().accounts).sort()).toEqual(
-        [accountIds.checking, savingsId].sort()
+        [accountIds.checking1, savingsId].sort()
       );
     });
 
     const snapshot = getSnapshot();
 
     expect(snapshot.accounts[checkingAccountId]).toEqual(
-      snapshotWithTwoAccounts.accounts[accountIds.checking]
+      snapshotWithTwoAccounts.accounts[accountIds.checking1]
     );
     expect(snapshot.accounts[savingsId]).toEqual(
       snapshotWithTwoAccounts.accounts[savingsId]
