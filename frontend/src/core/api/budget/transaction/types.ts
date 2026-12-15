@@ -54,19 +54,21 @@ export type CreateTransactionResult = {
 };
 
 // Edit
+type EditTransactionUpdates = {
+  accountId?: AccountId;
+  date?: string;
+  payeeId?: PayeeId | null;
+  payeeName?: string;
+  memo?: string;
+  inflow?: string;
+  outflow?: string;
+  transferAccountId?: AccountId | null;
+  categoryId?: CategoryId;
+};
+
 export type EditTransactionInput = {
   transactionId: TransactionId;
-  updates: {
-    accountId?: AccountId;
-    date?: string;
-    payeeId?: PayeeId | null;
-    payeeName?: string;
-    categoryId?: CategoryId;
-    memo?: string;
-    inflow?: string;
-    outflow?: string;
-    transferAccountId?: AccountId | null;
-  };
+  updates: EditTransactionUpdates;
 };
 
 export type EditTransactionResult = {
@@ -120,7 +122,9 @@ export type DuplicateTransactionsResult = {
 export type EditBulkTransactionsInput = {
   transactionIds: TransactionId[];
   updates:
-    { categoryId: CategoryId } | { accountId: AccountId } | { memo: string };
+    | { categoryId: CategoryId }
+    | { accountId: AccountId }
+    | { memo: string };
 };
 
 export type EditBulkTransactionsResult = {

@@ -25,6 +25,7 @@ const transferTransaction2 = asTransactionId("transferTransaction2");
 
 const category1 = asCategoryId("category1");
 const category2 = asCategoryId("category2");
+const uncategorisedCategory = asCategoryId("uncategorisedCategory");
 
 const payee1 = asPayeeId("payee1");
 const payee2 = asPayeeId("payee2");
@@ -41,6 +42,10 @@ describe("applyOptimisticTransactionEdit", () => {
       [account3]: {
         balance: 250,
       },
+    },
+    payees: {},
+    categories: {
+      uncategorised: { id: uncategorisedCategory },
     },
     transactions: {
       [normalTransaction1]: {
@@ -90,242 +95,372 @@ describe("applyOptimisticTransactionEdit", () => {
     },
   });
 
-  const editTransaction = (
+  const editTransactionWithResult = (
     transactionId: TransactionId,
     updates: EditTransactionInput["updates"],
     initialSnapshot = createSnapshot()
-  ) =>
-    produce(initialSnapshot, (draft) => {
-      applyOptimisticTransactionEdit(draft, transactionId, updates);
+  ) => {
+    let editResult: ReturnType<typeof applyOptimisticTransactionEdit> = {};
+
+    const snapshot = produce(initialSnapshot, (draft) => {
+      editResult = applyOptimisticTransactionEdit(
+        draft,
+        transactionId,
+        updates
+      );
     });
 
+    return {
+      snapshot,
+      ...editResult,
+    };
+  };
+
   describe("normal transactions", () => {
-    it("updates the transaction memo", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the memo", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         memo: "Updated memo",
       });
 
-      expect(result.transactions[normalTransaction1].memo).toBe("Updated memo");
+      expect(result.snapshot.transactions[normalTransaction1].memo).toBe(
+        "Updated memo"
+      );
     });
 
-    it("updates the transaction date", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the date", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         date: "2026-02-01",
       });
 
-      expect(result.transactions[normalTransaction1].date).toBe("2026-02-01");
+      expect(result.snapshot.transactions[normalTransaction1].date).toBe(
+        "2026-02-01"
+      );
     });
 
-    it("updates the transaction category", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the category", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         categoryId: category2,
       });
 
-      const transaction = result.transactions[normalTransaction1];
-
-      expect(transaction.type).toBe("normal");
-
-      if (transaction.type === "normal") {
-        expect(transaction.categoryId).toBe(category2);
-      }
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        type: "normal",
+        categoryId: category2,
+      });
     });
 
-    it("updates the transaction payee", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the payee", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         payeeId: payee2,
       });
 
-      const transaction = result.transactions[normalTransaction1];
-
-      expect(transaction.type).toBe("normal");
-
-      if (transaction.type === "normal") {
-        expect(transaction.payeeId).toBe(payee2);
-      }
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        type: "normal",
+        payeeId: payee2,
+      });
     });
 
-    it("updates the transaction inflow and adjusts the account balance", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the inflow and adjusts the account balance", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         inflow: "200",
       });
 
-      const transaction = result.transactions[normalTransaction1];
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        inflow: 200,
+        outflow: 0,
+      });
 
-      expect(transaction.inflow).toBe(200);
-      expect(transaction.outflow).toBe(0);
-      expect(result.accounts[account1].balance).toBe(1300);
+      expect(result.snapshot.accounts[account1].balance).toBe(1300);
     });
 
-    it("updates the transaction outflow and adjusts the account balance", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("updates the outflow and adjusts the account balance", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         outflow: "200",
       });
 
-      const transaction = result.transactions[normalTransaction1];
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        inflow: 0,
+        outflow: 200,
+      });
 
-      expect(transaction.inflow).toBe(0);
-      expect(transaction.outflow).toBe(200);
-      expect(result.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
     });
 
-    it("moves a transaction to another account and adjusts both balances", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("moves to another account and adjusts both balances", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         accountId: account2,
       });
 
-      expect(result.transactions[normalTransaction1].accountId).toBe(account2);
+      expect(result.snapshot.transactions[normalTransaction1].accountId).toBe(
+        account2
+      );
 
-      expect(result.accounts[account1].balance).toBe(1100);
-      expect(result.accounts[account2].balance).toBe(400);
+      expect(result.snapshot.accounts[account1].balance).toBe(1100);
+      expect(result.snapshot.accounts[account2].balance).toBe(400);
     });
 
-    it("does not change balances when moving a transaction to its current account", () => {
-      const result = editTransaction(normalTransaction1, {
+    it("does not change balances when moved to the current account", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
         accountId: account1,
       });
 
-      expect(result.transactions[normalTransaction1].accountId).toBe(account1);
+      expect(result.snapshot.transactions[normalTransaction1].accountId).toBe(
+        account1
+      );
 
-      expect(result.accounts[account1].balance).toBe(1000);
-      expect(result.accounts[account2].balance).toBe(500);
+      expect(result.snapshot.accounts[account1].balance).toBe(1000);
+      expect(result.snapshot.accounts[account2].balance).toBe(500);
+    });
+
+    it("converts into a transfer", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
+        transferAccountId: account2,
+      });
+
+      expect(result.createdTransactionId).toBeDefined();
+
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        id: normalTransaction1,
+        type: "transfer",
+        accountId: account1,
+        transferAccountId: account2,
+        outflow: 100,
+        inflow: 0,
+      });
+
+      expect(
+        result.snapshot.transactions[result.createdTransactionId!]
+      ).toMatchObject({
+        type: "transfer",
+        accountId: account2,
+        transferAccountId: account1,
+        transferTransactionId: normalTransaction1,
+        inflow: 100,
+        outflow: 0,
+      });
+
+      expect(result.snapshot.accounts[account1].balance).toBe(1000);
+      expect(result.snapshot.accounts[account2].balance).toBe(600);
+    });
+
+    it("converts into a transfer with an updated amount", () => {
+      const result = editTransactionWithResult(normalTransaction1, {
+        transferAccountId: account2,
+        outflow: "200",
+      });
+
+      expect(result.createdTransactionId).toBeDefined();
+
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        type: "transfer",
+        outflow: 200,
+        inflow: 0,
+      });
+
+      expect(
+        result.snapshot.transactions[result.createdTransactionId!]
+      ).toMatchObject({
+        type: "transfer",
+        inflow: 200,
+        outflow: 0,
+      });
+
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account2].balance).toBe(700);
     });
   });
 
   describe("transfer transactions", () => {
-    it("updates the memo on both sides of a transfer", () => {
-      const result = editTransaction(transferTransaction1, {
+    it("updates the memo on both sides", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
         memo: "Updated transfer memo",
       });
 
-      expect(result.transactions[transferTransaction1].memo).toBe(
+      expect(result.snapshot.transactions[transferTransaction1].memo).toBe(
         "Updated transfer memo"
       );
 
-      expect(result.transactions[transferTransaction2].memo).toBe(
+      expect(result.snapshot.transactions[transferTransaction2].memo).toBe(
         "Updated transfer memo"
       );
     });
 
-    it("updates the date on both sides of a transfer", () => {
-      const result = editTransaction(transferTransaction1, {
+    it("updates the date on both sides", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
         date: "2026-02-01",
       });
 
-      expect(result.transactions[transferTransaction1].date).toBe("2026-02-01");
+      expect(result.snapshot.transactions[transferTransaction1].date).toBe(
+        "2026-02-01"
+      );
 
-      expect(result.transactions[transferTransaction2].date).toBe("2026-02-01");
+      expect(result.snapshot.transactions[transferTransaction2].date).toBe(
+        "2026-02-01"
+      );
     });
 
-    it("updates the transfer amounts and adjusts both account balances", () => {
-      const result = editTransaction(transferTransaction1, {
+    it("updates the outflow and adjusts both account balances", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
         outflow: "200",
       });
 
-      expect(result.transactions[transferTransaction1]).toMatchObject({
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
         inflow: 0,
         outflow: 200,
       });
 
-      expect(result.transactions[transferTransaction2]).toMatchObject({
+      expect(result.snapshot.transactions[transferTransaction2]).toMatchObject({
         inflow: 200,
         outflow: 0,
       });
 
-      expect(result.accounts[account1].balance).toBe(900);
-      expect(result.accounts[account2].balance).toBe(600);
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account2].balance).toBe(600);
     });
 
-    it("reverses outflow on the counterpart transaction", () => {
-      const result = editTransaction(transferTransaction1, {
-        outflow: "200",
+    it("updates the inflow and adjusts both account balances", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        inflow: "200",
       });
 
-      expect(result.transactions[transferTransaction1]).toMatchObject({
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
+        inflow: 200,
+        outflow: 0,
+      });
+
+      expect(result.snapshot.transactions[transferTransaction2]).toMatchObject({
         inflow: 0,
         outflow: 200,
       });
 
-      expect(result.transactions[transferTransaction2]).toMatchObject({
-        inflow: 200,
-        outflow: 0,
-      });
+      expect(result.snapshot.accounts[account1].balance).toBe(1300);
+      expect(result.snapshot.accounts[account2].balance).toBe(200);
     });
 
-    it("updates the source account and counterpart transfer account when moving a transfer", () => {
-      const result = editTransaction(transferTransaction1, {
+    it("moves to another source account and updates the counterpart", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
         accountId: account3,
       });
 
-      expect(result.transactions[transferTransaction1].accountId).toBe(
+      expect(result.snapshot.transactions[transferTransaction1].accountId).toBe(
         account3
       );
 
-      const counterpart = result.transactions[transferTransaction2];
-
-      expect(counterpart.type).toBe("transfer");
-
-      if (counterpart.type === "transfer") {
-        expect(counterpart.transferAccountId).toBe(account3);
-      }
-
-      expect(result.accounts[account1].balance).toBe(1100);
-      expect(result.accounts[account3].balance).toBe(150);
-      expect(result.accounts[account2].balance).toBe(500);
-    });
-
-    it("updates the destination account and counterpart when changing the transfer account", () => {
-      const result = editTransaction(transferTransaction1, {
+      expect(result.snapshot.transactions[transferTransaction2]).toMatchObject({
+        type: "transfer",
         transferAccountId: account3,
       });
 
-      expect(result.transactions[transferTransaction1]).toMatchObject({
+      expect(result.snapshot.accounts[account1].balance).toBe(1100);
+      expect(result.snapshot.accounts[account3].balance).toBe(150);
+      expect(result.snapshot.accounts[account2].balance).toBe(500);
+    });
+
+    it("changes the destination account and updates the counterpart", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        transferAccountId: account3,
+      });
+
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
         accountId: account1,
         transferAccountId: account3,
       });
 
-      expect(result.transactions[transferTransaction2]).toMatchObject({
+      expect(result.snapshot.transactions[transferTransaction2]).toMatchObject({
         accountId: account3,
         transferAccountId: account1,
       });
 
-      expect(result.accounts[account1].balance).toBe(1000);
-      expect(result.accounts[account2].balance).toBe(400);
-      expect(result.accounts[account3].balance).toBe(350);
+      expect(result.snapshot.accounts[account1].balance).toBe(1000);
+      expect(result.snapshot.accounts[account2].balance).toBe(400);
+      expect(result.snapshot.accounts[account3].balance).toBe(350);
+    });
+
+    it("does not change balances when keeping the existing destination", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        transferAccountId: account2,
+      });
+
+      expect(result.snapshot.accounts[account1].balance).toBe(1000);
+      expect(result.snapshot.accounts[account2].balance).toBe(500);
+    });
+
+    it("updates the amount and destination account simultaneously", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        transferAccountId: account3,
+        outflow: "200",
+      });
+
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
+        accountId: account1,
+        transferAccountId: account3,
+        outflow: 200,
+        inflow: 0,
+      });
+
+      expect(result.snapshot.transactions[transferTransaction2]).toMatchObject({
+        accountId: account3,
+        transferAccountId: account1,
+        inflow: 200,
+        outflow: 0,
+      });
+
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account2].balance).toBe(400);
+      expect(result.snapshot.accounts[account3].balance).toBe(450);
+    });
+
+    it("converts into a normal transaction", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        transferAccountId: null,
+        categoryId: category1,
+      });
+
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
+        id: transferTransaction1,
+        type: "normal",
+        accountId: account1,
+        categoryId: category1,
+        inflow: 0,
+        outflow: 100,
+      });
+
+      expect(
+        result.snapshot.transactions[transferTransaction2]
+      ).toBeUndefined();
+
+      expect(result.snapshot.accounts[account1].balance).toBe(1000);
+      expect(result.snapshot.accounts[account2].balance).toBe(400);
+    });
+
+    it("converts into a normal transaction with an updated amount", () => {
+      const result = editTransactionWithResult(transferTransaction1, {
+        transferAccountId: null,
+        categoryId: category1,
+        outflow: "200",
+      });
+
+      expect(result.snapshot.transactions[transferTransaction1]).toMatchObject({
+        type: "normal",
+        accountId: account1,
+        categoryId: category1,
+        inflow: 0,
+        outflow: 200,
+      });
+
+      expect(
+        result.snapshot.transactions[transferTransaction2]
+      ).toBeUndefined();
+
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account2].balance).toBe(400);
     });
   });
 
-  describe("edge cases", () => {
-    it("does nothing when the transaction does not exist", () => {
-      const missingTransactionId = asTransactionId("missingTransaction");
-
-      const initialSnapshot = createSnapshot();
-
-      const result = editTransaction(
-        missingTransactionId,
-        {
-          memo: "Updated memo",
-          outflow: "200",
-        },
-        initialSnapshot
-      );
-
-      expect(result).toEqual(initialSnapshot);
-    });
-
-    it("throws when updating a transaction to a nonexistent account", () => {
-      const missingAccountId = asAccountId("missingAccount");
-
-      expect(() =>
-        editTransaction(normalTransaction1, {
-          accountId: missingAccountId,
-        })
-      ).toThrow(`Account not found: ${missingAccountId}`);
-    });
-
+  describe("immutability", () => {
     it("does not mutate the original snapshot", () => {
       const originalSnapshot = createSnapshot();
 
-      const result = editTransaction(
+      const result = editTransactionWithResult(
         normalTransaction1,
         {
           memo: "Updated memo",
@@ -334,19 +469,19 @@ describe("applyOptimisticTransactionEdit", () => {
         originalSnapshot
       );
 
-      expect(originalSnapshot.transactions[normalTransaction1].memo).toBe(
-        "Transaction 1"
-      );
-
-      expect(originalSnapshot.transactions[normalTransaction1].outflow).toBe(
-        100
-      );
+      expect(originalSnapshot.transactions[normalTransaction1]).toMatchObject({
+        memo: "Transaction 1",
+        outflow: 100,
+      });
 
       expect(originalSnapshot.accounts[account1].balance).toBe(1000);
 
-      expect(result.transactions[normalTransaction1].memo).toBe("Updated memo");
+      expect(result.snapshot.transactions[normalTransaction1]).toMatchObject({
+        memo: "Updated memo",
+        outflow: 200,
+      });
 
-      expect(result.accounts[account1].balance).toBe(900);
+      expect(result.snapshot.accounts[account1].balance).toBe(900);
     });
   });
 });

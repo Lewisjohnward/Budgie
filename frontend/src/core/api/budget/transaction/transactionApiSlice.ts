@@ -37,7 +37,10 @@ import { mapAccount } from "../mappers/accountMapper";
 import { applyOptimisticTransactionsBulkEdit } from "./utils/applyOptimisticTransactionsBulkEdit";
 import { applyOptimisticTransactionCreate } from "./utils/applyOptimisticTransctionCreate";
 import { applyOptimisticTransactionsDelete } from "./utils/applyOptimisticTransactionsDelete";
-import { applyOptimisticTransactionEdit } from "./utils/applyOptimisticTransactionEdit";
+import {
+  applyOptimisticTransactionEdit,
+  OptimisticTransactionEditResult,
+} from "./utils/applyOptimisticTransactionEdit";
 import { applyOptimisticTransactionsDuplicate } from "./utils/applyOptimisticTransactionsDuplicate";
 
 const TRANSACTION_ENDPOINT_URL = "/budget/transaction";
@@ -250,12 +253,18 @@ export const transactionApiSlice = apiSlice.injectEndpoints({
         { transactionId, updates },
         { dispatch, queryFulfilled }
       ) {
+        let optimisticResult: OptimisticTransactionEditResult = {};
+
         const optimisticPatch = dispatch(
           budgetSnapshotSlice.util.updateQueryData(
             "getBudgetSnapshot",
             undefined,
             (draft) => {
-              applyOptimisticTransactionEdit(draft, transactionId, updates);
+              optimisticResult = applyOptimisticTransactionEdit(
+                draft,
+                transactionId,
+                updates
+              );
             }
           )
         );
@@ -274,10 +283,22 @@ export const transactionApiSlice = apiSlice.injectEndpoints({
             "getBudgetSnapshot",
             undefined,
             (draft) => {
+              if (optimisticResult.createdTransactionId) {
+                delete draft.transactions[
+                  optimisticResult.createdTransactionId
+                ];
+              }
+
               Object.assign(draft.payees, data.created.payee);
               Object.assign(draft.accounts, data.updated.accounts);
               Object.assign(draft.months, data.created.months);
               Object.assign(draft.months, data.updated.months);
+
+              for (const id of Object.keys(data.deleted.transaction)) {
+                delete draft.transactions[id as TransactionId];
+              }
+
+              Object.assign(draft.transactions, data.created.transaction);
               Object.assign(draft.transactions, data.updated.transaction);
 
               for (const memo of Object.values(data.created.memos)) {

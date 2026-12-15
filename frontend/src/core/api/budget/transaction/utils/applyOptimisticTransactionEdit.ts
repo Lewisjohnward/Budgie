@@ -1,10 +1,13 @@
 import {
   AccountBranded,
+  CategorySystemBranded,
+  PayeeBranded,
   TransactionNormal,
   TransactionTransfer,
 } from "@/core/types/NormalizedData";
 import {
   AccountId,
+  PayeeId,
   TransactionId,
 } from "@/pages/budget/allocation/types/types";
 import { Draft } from "immer";
@@ -13,6 +16,16 @@ import { addMoney } from "@/core/utils/money";
 
 export type TransactionEditDraft = {
   accounts: Record<AccountId, Pick<AccountBranded, "balance">>;
+  payees: Record<
+    PayeeId,
+    Pick<
+      PayeeBranded,
+      "id" | "defaultCategoryId" | "automaticallyCategorisePayee"
+    >
+  >;
+  categories: {
+    uncategorised: Pick<CategorySystemBranded, "id">;
+  };
   transactions: Record<
     TransactionId,
     | Pick<
@@ -42,23 +55,37 @@ export type TransactionEditDraft = {
   >;
 };
 
+type TransactionSnapshot = TransactionNormal | TransactionTransfer;
+
+export type OptimisticTransactionEditResult = {
+  createdTransactionId?: TransactionId;
+};
+
 export const applyOptimisticTransactionEdit = (
   draft: Draft<TransactionEditDraft>,
   transactionId: TransactionId,
   updates: EditTransactionInput["updates"]
-): void => {
+): OptimisticTransactionEditResult => {
   const transaction = draft.transactions[transactionId];
 
-  if (!transaction) return;
+  if (!transaction) return {};
 
-  let counterpart =
-    transaction.type === "transfer"
-      ? draft.transactions[transaction.transferTransactionId]
+  const original: TransactionSnapshot = { ...transaction };
+
+  const originalCounterpart =
+    original.type === "transfer"
+      ? draft.transactions[original.transferTransactionId]
       : undefined;
 
-  if (counterpart?.type !== "transfer") {
-    counterpart = undefined;
-  }
+  const counterpart =
+    originalCounterpart?.type === "transfer"
+      ? { ...originalCounterpart }
+      : undefined;
+
+  const isTransfer =
+    updates.transferAccountId === undefined
+      ? original.type === "transfer"
+      : updates.transferAccountId !== null;
 
   const accountBalanceDelta = new Map<AccountId, number>();
 
@@ -75,93 +102,127 @@ export const applyOptimisticTransactionEdit = (
     );
   };
 
-  addBalanceDelta(
-    transaction.accountId,
-    -transaction.inflow,
-    -transaction.outflow
-  );
-
-  if (counterpart) {
+  const removeTransactionBalance = (transaction: TransactionSnapshot) => {
     addBalanceDelta(
-      counterpart.accountId,
-      -counterpart.inflow,
-      -counterpart.outflow
+      transaction.accountId,
+      -transaction.inflow,
+      -transaction.outflow
     );
-  }
+  };
 
-  const isUpdatingInflow = updates.inflow !== undefined;
-  const isUpdatingOutflow = updates.outflow !== undefined;
-
-  let newInflow = transaction.inflow;
-  let newOutflow = transaction.outflow;
-
-  if (isUpdatingInflow) {
-    newInflow = addMoney(0, updates.inflow!);
-    newOutflow = 0;
-  } else if (isUpdatingOutflow) {
-    newOutflow = addMoney(0, updates.outflow!);
-    newInflow = 0;
-  }
-
-  if (updates.date !== undefined) {
-    transaction.date = updates.date;
-
-    if (counterpart) counterpart.date = updates.date;
-  }
-
-  if (updates.memo !== undefined) {
-    transaction.memo = updates.memo;
-
-    if (counterpart) counterpart.memo = updates.memo;
-  }
-
-  transaction.inflow = newInflow;
-  transaction.outflow = newOutflow;
-
-  if (counterpart) {
-    counterpart.inflow = newOutflow;
-    counterpart.outflow = newInflow;
-  }
-
-  if (updates.accountId !== undefined) {
-    transaction.accountId = updates.accountId;
-
-    if (counterpart) {
-      counterpart.transferAccountId = updates.accountId;
-    }
-  }
-
-  if (transaction.type === "transfer" && updates.transferAccountId != null) {
-    transaction.transferAccountId = updates.transferAccountId;
-
-    if (counterpart) {
-      counterpart.accountId = updates.transferAccountId;
-      counterpart.transferAccountId = transaction.accountId;
-    }
-  }
-
-  if (transaction.type === "normal") {
-    if (updates.categoryId !== undefined) {
-      transaction.categoryId = updates.categoryId;
-    }
-
-    if (updates.payeeId !== undefined) {
-      transaction.payeeId = updates.payeeId;
-    }
-  }
-
-  addBalanceDelta(
-    transaction.accountId,
-    transaction.inflow,
-    transaction.outflow
-  );
-
-  if (counterpart) {
+  const addTransactionBalance = (transaction: TransactionSnapshot) => {
     addBalanceDelta(
-      counterpart.accountId,
-      counterpart.inflow,
-      counterpart.outflow
+      transaction.accountId,
+      transaction.inflow,
+      transaction.outflow
     );
+  };
+
+  removeTransactionBalance(original);
+
+  if (counterpart) {
+    removeTransactionBalance(counterpart);
+  }
+
+  let inflow = original.inflow;
+  let outflow = original.outflow;
+
+  if (updates.inflow !== undefined) {
+    inflow = addMoney(0, updates.inflow);
+    outflow = 0;
+  } else if (updates.outflow !== undefined) {
+    outflow = addMoney(0, updates.outflow);
+    inflow = 0;
+  }
+
+  const accountId = updates.accountId ?? original.accountId;
+  const date = updates.date ?? original.date;
+  const memo = updates.memo ?? original.memo;
+
+  const payeeId =
+    updates.payeeId !== undefined
+      ? updates.payeeId
+      : original.type === "normal"
+        ? original.payeeId
+        : null;
+
+  let createdTransactionId: TransactionId | undefined;
+
+  if (isTransfer) {
+    const transferAccountId =
+      updates.transferAccountId ??
+      (original.type === "transfer" ? original.transferAccountId : undefined);
+
+    if (!transferAccountId) {
+      throw new Error("A transferAccountId is required for a transfer.");
+    }
+
+    const counterpartId =
+      original.type === "transfer"
+        ? original.transferTransactionId
+        : (crypto.randomUUID() as TransactionId);
+
+    if (original.type === "normal") {
+      createdTransactionId = counterpartId;
+    }
+
+    const source: TransactionTransfer = {
+      id: transactionId,
+      type: "transfer",
+      accountId,
+      transferAccountId,
+      transferTransactionId: counterpartId,
+      date,
+      memo,
+      inflow,
+      outflow,
+    };
+
+    const destination: TransactionTransfer = {
+      id: counterpartId,
+      type: "transfer",
+      accountId: transferAccountId,
+      transferAccountId: accountId,
+      transferTransactionId: transactionId,
+      date,
+      memo,
+      inflow: outflow,
+      outflow: inflow,
+    };
+
+    draft.transactions[transactionId] = source;
+    draft.transactions[counterpartId] = destination;
+
+    addTransactionBalance(source);
+    addTransactionBalance(destination);
+  } else {
+    const payee = payeeId ? draft.payees[payeeId] : undefined;
+
+    const categoryId =
+      updates.categoryId ??
+      (original.type === "normal" ? original.categoryId : null) ??
+      (payee?.automaticallyCategorisePayee ? payee.defaultCategoryId : null) ??
+      draft.categories.uncategorised.id;
+
+    const normal: TransactionNormal = {
+      id: transactionId,
+      type: "normal",
+      accountId,
+      categoryId,
+      payeeId,
+      date,
+      memo,
+      inflow,
+      outflow,
+    };
+
+    draft.transactions[transactionId] = normal;
+
+    if (original.type === "transfer") {
+      delete draft.transactions[original.transferTransactionId];
+    }
+
+    addTransactionBalance(normal);
   }
 
   for (const [accountId, balanceDelta] of accountBalanceDelta) {
@@ -173,4 +234,6 @@ export const applyOptimisticTransactionEdit = (
 
     account.balance = addMoney(account.balance, balanceDelta);
   }
+
+  return { createdTransactionId };
 };
