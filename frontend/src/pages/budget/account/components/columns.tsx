@@ -157,14 +157,31 @@ export const columns = [
     },
   }),
 
-  columnHelper.accessor("payee", {
-    ...payeeColumnSizing,
-    header: createSortableHeader("Payee"),
-    cell: (info) => info.getValue() ?? "",
-  }),
+  columnHelper.accessor(
+    (row) =>
+      row.type === "transfer"
+        ? `Transfer: ${row.transferAccount.name}`
+        : (row.payee?.name ?? ""),
+    {
+      id: "payee",
+      ...payeeColumnSizing,
+      header: createSortableHeader("Payee"),
+      cell: (info) => {
+        const value = info.getValue();
+
+        return (
+          <div className="truncate" title={value}>
+            {value}
+          </div>
+        );
+      },
+    }
+  ),
 
   columnHelper.accessor(
     (row) => {
+      if (row.type === "transfer") return "";
+
       if (row.unassigned) return "This needs a category";
 
       return `${row.categoryGroup.name} : ${row.category.name}`;
@@ -174,8 +191,11 @@ export const columns = [
       ...textColumnSizing,
       header: createSortableHeader("Category"),
       cell: (info) => {
+        const transaction = info.row.original;
         const value = info.getValue();
-        const unassigned = info.row.original.unassigned;
+
+        const unassigned =
+          transaction.type === "normal" && transaction.unassigned;
 
         return (
           <div title={value} className="truncate">
