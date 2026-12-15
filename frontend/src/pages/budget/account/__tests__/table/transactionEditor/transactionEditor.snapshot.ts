@@ -8,8 +8,14 @@ import {
 } from "@/pages/budget/allocation/__tests__/fixtures/ids";
 import { createMonth } from "@/pages/budget/allocation/__tests__/utils/createMonth";
 import { createAccount } from "@/pages/budget/allocation/__tests__/utils/entities/createAccount";
-import { createSystemCategory } from "@/pages/budget/allocation/__tests__/utils/entities/createCategory";
-import { createSystemCategoryGroup } from "@/pages/budget/allocation/__tests__/utils/entities/createCategoryGroup";
+import {
+  createSystemCategory,
+  createUserCategory,
+} from "@/pages/budget/allocation/__tests__/utils/entities/createCategory";
+import {
+  createSystemCategoryGroup,
+  createUserCategoryGroup,
+} from "@/pages/budget/allocation/__tests__/utils/entities/createCategoryGroup";
 import { createMemo } from "@/pages/budget/allocation/__tests__/utils/entities/createMemo";
 import { defaultMonth } from "@/pages/budget/allocation/__tests__/utils/entities/defaults";
 
@@ -17,7 +23,13 @@ const monthKey = defaultMonth;
 
 export const baseSnapshot: ApiBudgetSnapshot = {
   categories: {
-    user: {},
+    user: {
+      [categoryIds.groceries]: createUserCategory(
+        categoryIds.groceries,
+        categoryGroupIds.important,
+        { name: "groceries" }
+      ),
+    },
     rta: createSystemCategory(categoryIds.rta, categoryGroupIds.inflow),
     uncategorised: createSystemCategory(
       categoryIds.uncategorised,
@@ -26,7 +38,11 @@ export const baseSnapshot: ApiBudgetSnapshot = {
   },
 
   categoryGroups: {
-    user: {},
+    user: {
+      [categoryGroupIds.important]: createUserCategoryGroup(
+        categoryGroupIds.important
+      ),
+    },
     inflow: createSystemCategoryGroup(categoryGroupIds.inflow),
     uncategorised: createSystemCategoryGroup(categoryGroupIds.uncategorised),
   },

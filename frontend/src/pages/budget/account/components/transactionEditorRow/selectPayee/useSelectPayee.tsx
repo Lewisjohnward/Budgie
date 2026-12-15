@@ -173,6 +173,12 @@ export const useSelectPayee = (accountId?: AccountId, onClear?: () => void) => {
     ref.current?.focus();
   };
 
+  const reset = () => {
+    dispatchReducer({
+      type: "RESET",
+    });
+  };
+
   return {
     input: {
       value,
@@ -187,6 +193,7 @@ export const useSelectPayee = (accountId?: AccountId, onClear?: () => void) => {
     filteredPayees,
     filteredAccounts,
     select: handleSelect,
+    reset,
     loadPayee,
     openManagePayeesDialog: handleOpenManagePayeesDialog,
     focus,
