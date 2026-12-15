@@ -3,29 +3,43 @@ import {
   CategoryGroupSystemBranded,
   CategoryUserBranded,
   CategorySystemBranded,
+  AccountBranded,
+  PayeeBranded,
 } from "@/core/types/NormalizedData";
 import {
   AccountId,
   TransactionId,
-  PayeeId,
   CategoryId,
   CategoryGroupId,
 } from "@/pages/budget/allocation/types/types";
 
-export type DetailedTransaction = {
+type DetailedTransactionBase = {
   id: TransactionId;
   accountId: AccountId;
   accountName: string;
   date: Date;
-  payee: PayeeId | null;
-  categoryGroup: CategoryGroupUserBranded | CategoryGroupSystemBranded;
-  categoryId: CategoryId;
-  category: CategoryUserBranded | CategorySystemBranded;
-  unassigned: boolean;
-  memo: string | null;
+  memo: string;
   inflow: number;
   outflow: number;
 };
+
+type DetailedTransferTransaction = DetailedTransactionBase & {
+  type: "transfer";
+  transferAccount: AccountBranded;
+  transferTransactionId: TransactionId;
+};
+
+type DetailedNormalTransaction = DetailedTransactionBase & {
+  type: "normal";
+  payee: PayeeBranded | null;
+  categoryGroup: CategoryGroupUserBranded | CategoryGroupSystemBranded;
+  category: CategoryUserBranded | CategorySystemBranded;
+  unassigned: boolean;
+};
+
+export type DetailedTransaction =
+  | DetailedTransferTransaction
+  | DetailedNormalTransaction;
 
 type AccountOverviewBase = {
   name: string;

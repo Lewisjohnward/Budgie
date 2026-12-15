@@ -24,7 +24,13 @@ export const useAccountData = ({
   accountId,
 }: UseAccountDataParams): UseAccountData => {
   const {
-    data: { categoryGroups, categories, accounts: accountsById, transactions },
+    data: {
+      categoryGroups,
+      categories,
+      accounts: accountsById,
+      transactions,
+      payees,
+    },
   } = useBudgetSnapshot();
 
   const uncategorisedCategoryId = categories.uncategorised.id;
@@ -32,10 +38,6 @@ export const useAccountData = ({
   const accounts = Object.values(accountsById);
 
   const chosenAccount = accountId === "all" ? "all" : accountsById[accountId];
-
-  const temp_normalTxs = Object.values(transactions).filter(
-    (tx) => tx.type === "normal"
-  );
 
   // generate transactions
   // - filter for account chosen
@@ -53,7 +55,7 @@ export const useAccountData = ({
       [categoryGroups.uncategorised.id]: categoryGroups.uncategorised,
     };
 
-    const allTransactions = temp_normalTxs;
+    const allTransactions = Object.values(transactions);
 
     const filteredTransactions =
       chosenAccount === "all"
@@ -61,25 +63,37 @@ export const useAccountData = ({
         : allTransactions.filter(({ accountId: id }) => id === accountId);
 
     return filteredTransactions.map((transaction) => {
-      const category = categoriesById[transaction.categoryId];
-
-      const categoryGroup = categoryGroupsById[category.categoryGroupId];
-
-      const unassigned = category.id === uncategorisedCategoryId;
-
-      return {
+      const base = {
         id: transaction.id,
         accountId: transaction.accountId,
         accountName: accountsById[transaction.accountId].name,
         date: new Date(transaction.date),
-        payee: transaction.payeeId,
-        categoryGroup: categoryGroup,
-        categoryId: transaction.categoryId,
-        category,
-        unassigned,
         memo: transaction.memo,
         inflow: transaction.inflow,
         outflow: transaction.outflow,
+      };
+
+      if (transaction.type === "transfer") {
+        return {
+          ...base,
+          type: "transfer" as const,
+          transferAccount: accountsById[transaction.transferAccountId],
+          transferTransactionId: transaction.transferTransactionId,
+        };
+      }
+
+      const category = categoriesById[transaction.categoryId];
+      const categoryGroup = categoryGroupsById[category.categoryGroupId];
+      const payee =
+        transaction.payeeId === null ? null : payees[transaction.payeeId];
+
+      return {
+        ...base,
+        type: "normal" as const,
+        payee,
+        categoryGroup,
+        category,
+        unassigned: category.id === uncategorisedCategoryId,
       };
     });
   }, [transactions, accountsById, categories, categoryGroups, accountId]);
@@ -110,7 +124,7 @@ export const useAccountData = ({
   const accountsAvailable = accounts.length > 0;
 
   const numberOfUncategorisedTransactions = selectedAccount.transactions.filter(
-    (t) => t.categoryGroup?.name === "Uncategorised"
+    (transaction) => transaction.type === "normal" && transaction.unassigned
   ).length;
 
   return {
