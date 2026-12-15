@@ -7,11 +7,16 @@ import { asAccountId } from "../../../../../features/budget/core/account/account
 import { transactionService } from "../../../../../features/budget/core/transaction/transaction.service";
 import { asUserId } from "../../../../../features/user/auth/auth.types";
 
-export async function seedEditTransaction(tx: Prisma.TransactionClient) {
+export async function seedEditNormalTransaction(tx: Prisma.TransactionClient) {
   const user = await registerUser(tx, testCredentials);
 
   const account = await createBankAccount(tx, user.id, {
-    name: "test account",
+    name: "test account a",
+    balance: 0,
+  });
+
+  await createBankAccount(tx, user.id, {
+    name: "test account b",
     balance: 0,
   });
 

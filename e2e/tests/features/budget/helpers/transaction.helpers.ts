@@ -14,6 +14,7 @@ export const expectTransactionCategoryVisible = async (
 
 type CreateTransactionInput = {
   date?: Date;
+  payee?: string;
   memo: string;
   category?: string;
 } & ({ outflow: number; inflow?: never } | { inflow: number; outflow?: never });
@@ -26,6 +27,10 @@ export const createTransaction = async (
 
   if (input.date) {
     await selectDate(page, input.date);
+  }
+
+  if (input.payee) {
+    await selectPayee(page, input.payee);
   }
 
   if (input.category !== undefined) {
@@ -91,6 +96,17 @@ export const selectDate = async (page: Page, date: Date) => {
   await day.click();
 };
 
+export const selectPayee = async (page: Page, payee: string) => {
+  const textBox = page.getByRole("textbox", { name: "Payee" });
+  textBox.click();
+  await textBox.clear();
+
+  if (payee === "") {
+    return;
+  }
+  await page.getByRole("button", { name: `To/From ${payee}` }).click();
+};
+
 export const selectCategory = async (page: Page, category: string) => {
   await page.getByRole("textbox", { name: "Category" }).click();
   await page.getByRole("button", { name: category }).click();
@@ -138,7 +154,7 @@ export const editTransaction = async (
   }
 
   if (input.payee !== undefined) {
-    await page.getByRole("textbox", { name: "Payee" }).fill(input.payee);
+    await selectPayee(page, input.payee);
   }
 
   if (input.category !== undefined) {
@@ -183,9 +199,20 @@ export const getTransactionRows = (page: Page, memos: string[]) => {
   });
 };
 
+type TransactionPayee =
+  | {
+    type: "transfer";
+    account: string;
+  }
+  | {
+    type: "payee";
+    name: string;
+  };
+
 type TransactionExpectation = {
   date: Date;
-  category: string;
+  payee?: TransactionPayee;
+  category?: string;
   memo: string;
   outflow: number;
   inflow: number;
@@ -207,6 +234,7 @@ export const assertTransaction = async (
 
   const columnNames = [
     "Date",
+    "Payee",
     "Category",
     "Memo",
     "Outflow",
@@ -228,12 +256,23 @@ export const assertTransaction = async (
   await expect(cells.nth(columnIndices[0])).toHaveText(
     expected.date.toLocaleDateString("en-GB")
   );
-  await expect(cells.nth(columnIndices[1])).toHaveText(expected.category);
-  await expect(cells.nth(columnIndices[2])).toHaveText(expected.memo);
-  await expect(cells.nth(columnIndices[3])).toHaveText(
+
+  const expectedPayee = expected.payee
+    ? expected.payee.type === "transfer"
+      ? `Transfer: ${expected.payee.account}`
+      : expected.payee.name
+    : "";
+
+  await expect(cells.nth(columnIndices[1])).toHaveText(expectedPayee);
+
+  await expect(cells.nth(columnIndices[2])).toHaveText(
+    expected.category ? expected.category : ""
+  );
+  await expect(cells.nth(columnIndices[3])).toHaveText(expected.memo);
+  await expect(cells.nth(columnIndices[4])).toHaveText(
     expected.outflow === 0 ? "" : formatCurrency(expected.outflow)
   );
-  await expect(cells.nth(columnIndices[4])).toHaveText(
+  await expect(cells.nth(columnIndices[5])).toHaveText(
     expected.inflow === 0 ? "" : formatCurrency(expected.inflow)
   );
 };
@@ -261,6 +300,7 @@ export const assertTransactionRowByLocator = async (
 
   const columnNames = [
     "Date",
+    "Payee",
     "Category",
     "Memo",
     "Outflow",
@@ -282,7 +322,8 @@ export const assertTransactionRowByLocator = async (
 
   const expectedValues = [
     expected.date.toLocaleDateString("en-GB"),
-    expected.category,
+    expected.payee ? expected.payee : "",
+    expected.category ? expected.category : "",
     expected.memo,
     expected.outflow === 0 ? "" : formatCurrency(expected.outflow),
     expected.inflow === 0 ? "" : formatCurrency(expected.inflow),

@@ -60,5 +60,29 @@ test.describe("delete transaction", () => {
       await expect(rows).toHaveCount(0);
       await assertAccountBalance(page, "test account", 0);
     });
+    test("can delete a transfer transaction", async ({ page, request }) => {
+      await setupScenario(
+        page,
+        request,
+        "context-menu-delete-transfer-transaction"
+      );
+      await navigateToAccount(page, "test account a");
+
+      const transactionCountBefore = await getTransactionCount(page);
+
+      await deleteTransactions(page, ["test transaction"]);
+
+      const transactionCountAfter = await getTransactionCount(page);
+
+      expect(transactionCountBefore - 1).toBe(transactionCountAfter);
+
+      const rows = getTransactionRows(page, ["test transaction"]);
+      await expect(rows).toHaveCount(0);
+
+      await assertAccountBalance(page, "test account a", 0);
+
+      await navigateToAccount(page, "test account b");
+      await assertAccountBalance(page, "test account b", 0);
+    });
   });
 });
