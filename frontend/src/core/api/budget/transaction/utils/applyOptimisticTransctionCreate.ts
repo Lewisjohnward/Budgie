@@ -47,7 +47,6 @@ export type TransactionCreateDraft = {
         | "id"
         | "accountId"
         | "type"
-        | "payeeId"
         | "date"
         | "memo"
         | "inflow"
@@ -103,7 +102,6 @@ export const applyOptimisticTransactionCreate = (
       type: "transfer",
       id: sourceTransactionId,
       accountId: transactionInput.accountId,
-      payeeId: null,
       date,
       memo,
       inflow,
@@ -116,7 +114,6 @@ export const applyOptimisticTransactionCreate = (
       type: "transfer",
       id: destinationTransactionId!,
       accountId: transactionInput.transferAccountId,
-      payeeId: null,
       date,
       memo,
       inflow: outflow,
