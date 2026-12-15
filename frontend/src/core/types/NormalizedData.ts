@@ -160,7 +160,6 @@ export type TransactionTransfer = {
   type: "transfer";
   id: TransactionId;
   accountId: AccountId;
-  payeeId: PayeeId | null;
   date: string;
   memo: string;
   inflow: number;

@@ -39,7 +39,6 @@ export function mapTransferTransaction(
     type: "transfer",
     id: asTransactionId(t.id),
     accountId: asAccountId(t.accountId),
-    payeeId: t.payeeId ? asPayeeId(t.payeeId) : null,
     date: t.date,
     memo: t.memo,
     inflow: t.inflow,
