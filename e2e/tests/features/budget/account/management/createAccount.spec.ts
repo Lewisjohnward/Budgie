@@ -10,6 +10,7 @@ import {
   assertTransactionCount,
 } from "../../helpers/transaction.helpers";
 import { defaultStartingBalanceTransaction } from "../transaction.constants";
+import { payee } from "../../helpers/payee.constants";
 
 test.describe("account", () => {
   test.describe("create", () => {
@@ -43,6 +44,10 @@ test.describe("account", () => {
 
       await assertTransaction(page, {
         date: new Date(),
+        payee: {
+          type: "payee",
+          name: payee.startingBalance,
+        },
         category: defaultStartingBalanceTransaction.category,
         memo: defaultStartingBalanceTransaction.memo,
         inflow: 10,
@@ -65,6 +70,10 @@ test.describe("account", () => {
 
       await assertTransaction(page, {
         date: new Date(),
+        payee: {
+          type: "payee",
+          name: payee.startingBalance,
+        },
         category: defaultStartingBalanceTransaction.category,
         memo: defaultStartingBalanceTransaction.memo,
         inflow: 0,

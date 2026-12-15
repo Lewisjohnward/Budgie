@@ -17,7 +17,11 @@ import { seedUpdateMemoBase } from "./seeds/budget/allocation/memo/update/seedUp
 import { seedContextMenuDuplicateMultipleTransactions } from "./seeds/budget/account/transaction/seedContextMenuDuplicateMultipleTransactions";
 import { seedContextMenuDeleteOutflowTransaction } from "./seeds/budget/account/transaction/seedContextMenuDeleteOutflowTransaction";
 import { seedContextMenuDeleteMultipleTransactions } from "./seeds/budget/account/transaction/seedContextMenuDeleteMultipleTransactions";
-import { seedEditTransaction } from "./seeds/budget/account/transaction/seedEditTransaction";
+import { seedEditNormalTransaction } from "./seeds/budget/account/transaction/seedEditNormalTransaction";
+import { seedTransferTransaction } from "./seeds/budget/account/transaction/seedTransferTransaction";
+import { seedContextMenuDeleteTransferTransaction } from "./seeds/budget/account/transaction/seedContextMenuDeleteTransferTransaction";
+import { seedContextMenuDuplicateTransferTransaction } from "./seeds/budget/account/transaction/seedContextMenuDuplicateTransferTransactions";
+import { seedEditTransferTransaction } from "./seeds/budget/account/transaction/seedEditTransferTransaction";
 
 export const seeds = {
   login: seedLogin,
@@ -40,14 +44,20 @@ export const seeds = {
   "create-account": seedCreateAccount,
 
   "create-transaction": seedCreateTransaction,
+  "create-transfer-transaction": seedTransferTransaction,
 
-  "edit-transaction": seedEditTransaction,
+  "edit-normal-transaction": seedEditNormalTransaction,
+  "edit-transfer-transaction": seedEditTransferTransaction,
 
   "context-menu-duplicate-outflow-transaction":
     seedContextMenuDuplicateOutflowTransaction,
   "context-menu-duplicate-multiple-transactions":
     seedContextMenuDuplicateMultipleTransactions,
+  "context-menu-duplicate-transfer-transaction":
+    seedContextMenuDuplicateTransferTransaction,
 
+  "context-menu-delete-transfer-transaction":
+    seedContextMenuDeleteTransferTransaction,
   "context-menu-delete-outflow-transaction":
     seedContextMenuDeleteOutflowTransaction,
   "context-menu-delete-multiple-transactions":

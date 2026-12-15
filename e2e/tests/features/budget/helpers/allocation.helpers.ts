@@ -1,4 +1,16 @@
 import { expect, Page } from "@playwright/test";
+import { refreshPage } from "./navigation.helpers";
+
+export const assertOptimisticAndPersisted = async (
+  page: Page,
+  assertion: () => Promise<void>
+): Promise<void> => {
+  await assertion();
+
+  await refreshPage(page);
+
+  await assertion();
+};
 
 export async function expandCategoryGroup(page: Page, groupName: string) {
   const expandButton = page.getByRole("button", {

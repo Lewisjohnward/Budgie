@@ -129,5 +129,49 @@ test.describe("transaction", () => {
         await assertAccountBalance(page, "test account", -25);
       });
     });
+    test.describe("transfer", () => {
+      test("can create a transfer transaction", async ({ page, request }) => {
+        await setupScenario(page, request, "create-transfer-transaction");
+        await navigateToAccount(page, "test account a");
+
+        await openAddTransactionForm(page);
+
+        const date = new Date();
+        await createTransaction(page, {
+          date,
+          payee: "test account b",
+          outflow: 5,
+          memo: "test transfer to account b",
+        });
+
+        await assertTransaction(page, {
+          date,
+          payee: {
+            type: "transfer",
+            account: "test account b",
+          },
+          memo: "test transfer to account b",
+          outflow: 5,
+          inflow: 0,
+        });
+
+        await assertAccountBalance(page, "test account a", -5);
+
+        await navigateToAccount(page, "test account b");
+
+        await assertTransaction(page, {
+          date,
+          payee: {
+            type: "transfer",
+            account: "test account a",
+          },
+          memo: "test transfer to account b",
+          outflow: 0,
+          inflow: 5,
+        });
+
+        await assertAccountBalance(page, "test account b", 15);
+      });
+    });
   });
 });

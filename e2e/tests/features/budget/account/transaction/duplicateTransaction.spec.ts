@@ -67,5 +67,24 @@ test.describe("duplicate transaction", () => {
       await assertAccountBalance(page, "test account", 0);
       await assertNewTransactionsToCategorise(page, 4);
     });
+    test("can duplicate a transfer transaction", async ({ page, request }) => {
+      await setupScenario(
+        page,
+        request,
+        "context-menu-duplicate-transfer-transaction"
+      );
+      await navigateToAccount(page, "test account a");
+
+      await duplicateTransactions(page, ["test transfer transaction"]);
+
+      await assertTransactionCount(page, 2);
+
+      await assertAccountBalance(page, "test account a", -20);
+
+      await navigateToAccount(page, "test account b");
+      await assertTransactionCount(page, 2);
+
+      await assertAccountBalance(page, "test account b", 20);
+    });
   });
 });
