@@ -138,7 +138,7 @@ export const withTransactionSnapshot = createSnapshot({
   },
 
   accounts: {
-    [accountIds.checking]: createAccount(accountIds.checking, {
+    [accountIds.checking1]: createAccount(accountIds.checking1, {
       balance: -25,
     }),
   },
@@ -146,13 +146,13 @@ export const withTransactionSnapshot = createSnapshot({
   transactions: {
     [transactionIds.groceries]: createNormalTransaction({
       id: transactionIds.groceries,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       outflow: 20,
     }),
     [transactionIds.groceries2]: createNormalTransaction({
       id: transactionIds.groceries2,
-      accountId: accountIds.checking,
+      accountId: accountIds.checking1,
       categoryId: categoryIds.groceries,
       outflow: 5,
     }),

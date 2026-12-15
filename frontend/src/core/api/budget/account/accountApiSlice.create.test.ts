@@ -79,7 +79,7 @@ describe("accountApiSlice", () => {
     },
     monthKeys: [monthKey],
     accounts: {
-      [accountIds.checking]: createAccount(accountIds.checking, {
+      [accountIds.checking1]: createAccount(accountIds.checking1, {
         balance: 0,
       }),
     },
@@ -228,7 +228,7 @@ describe("accountApiSlice", () => {
 
       await vi.waitFor(() => {
         expect(Object.keys(getSnapshot().accounts).sort()).toEqual(
-          [accountIds.checking, serverAccountId].sort()
+          [accountIds.checking1, serverAccountId].sort()
         );
       });
 
@@ -241,8 +241,8 @@ describe("accountApiSlice", () => {
         })
       );
 
-      expect(getSnapshot().accounts[asAccountId(accountIds.checking)]).toEqual(
-        baseSnapshot.accounts[accountIds.checking]
+      expect(getSnapshot().accounts[asAccountId(accountIds.checking1)]).toEqual(
+        baseSnapshot.accounts[accountIds.checking1]
       );
     });
 
@@ -267,12 +267,12 @@ describe("accountApiSlice", () => {
 
       await vi.waitFor(() => {
         expect(Object.keys(getSnapshot().accounts)).toEqual([
-          accountIds.checking,
+          accountIds.checking1,
         ]);
       });
 
-      expect(getSnapshot().accounts[asAccountId(accountIds.checking)]).toEqual(
-        baseSnapshot.accounts[accountIds.checking]
+      expect(getSnapshot().accounts[asAccountId(accountIds.checking1)]).toEqual(
+        baseSnapshot.accounts[accountIds.checking1]
       );
     });
 
