@@ -82,6 +82,28 @@ describe("transaction editor row", () => {
     await assertTransactionFormHasDefaultValues();
   });
 
+  it("form should be cleared after submiting a transfer transaction", async () => {
+    await createTransaction(user, {
+      payee: "test-account 2",
+      memo: "test transaction",
+      outflow: 10,
+    });
+
+    await openTransactionEditor(user);
+    await assertTransactionFormHasDefaultValues();
+  });
+
+  it("form should be cleared after submiting a categorised transaction", async () => {
+    await createTransaction(user, {
+      category: "groceries",
+      memo: "test transaction",
+      outflow: 10,
+    });
+
+    await openTransactionEditor(user);
+    await assertTransactionFormHasDefaultValues();
+  });
+
   describe("keyboard", () => {
     it("escape closes transaction editor", async () => {
       await openTransactionEditor(user);

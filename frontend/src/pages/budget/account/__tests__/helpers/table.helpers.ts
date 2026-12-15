@@ -35,6 +35,8 @@ export const assertTransactionEditorIsClosed = async () => {
 };
 
 type CreateTransactionOptions = {
+  payee?: string;
+  category?: string;
   memo: string;
   outflow?: number;
   inflow?: number;
@@ -51,6 +53,35 @@ export const createTransaction = async (
   options: CreateTransactionOptions
 ) => {
   await openTransactionEditor(user);
+
+  if (options.payee) {
+    const payeeInput = await screen.findByRole("textbox", {
+      name: /payee/i,
+    });
+
+    await user.click(payeeInput);
+
+    const payeeOption = await screen.findByRole("button", {
+      name: `To/From ${options.payee}`,
+    });
+
+    await user.click(payeeOption);
+  }
+
+  if (options.category) {
+    const categoryInput = await screen.findByRole("textbox", {
+      name: /category/i,
+    });
+
+    await user.click(categoryInput);
+
+    const categoryOption = await screen.findByText(options.category, {
+      selector: "p",
+      exact: true,
+    });
+
+    await user.click(categoryOption);
+  }
 
   await setMemoField(user, options.memo);
 

@@ -436,6 +436,7 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
   const cancel = () => {
     transactionForm.reset();
     selectDate.reset();
+    selectPayee.reset();
     selectCategory.reset();
 
     setTransactionEditorState(defaultTransactionEditorState);
