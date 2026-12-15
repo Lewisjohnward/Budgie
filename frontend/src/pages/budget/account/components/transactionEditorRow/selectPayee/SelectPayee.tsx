@@ -112,15 +112,16 @@ export function SelectPayee({ selectPayee }: SelectPayeeProps) {
               <div>
                 {filteredAccounts.map((account) => (
                   <button
+                    type="button"
                     key={account.name}
                     className="block px-6 py-1 w-full text-left hover:bg-neutral-100 text-neutral-800"
-                    onClick={() =>
+                    onClick={() => {
                       select({
                         name: account.name,
-                        id: "",
+                        id: account.id,
                         type: "account",
-                      })
-                    }
+                      });
+                    }}
                   >
                     To/From {account.name}
                   </button>

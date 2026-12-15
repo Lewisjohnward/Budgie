@@ -16,15 +16,19 @@ import {
   asCategoryId,
   asPayeeId,
   asTransactionId,
+  TransactionId,
 } from "../../allocation/types/types";
 import { CategoryBranded } from "@/core/types/NormalizedData";
 import { calculateNetChange } from "./useTransactionEditor/utils/calculateNetChange";
+import { DetailedTransaction } from "./useAccountData/types";
+import { useBudgetSnapshot } from "../../allocation/hooks/useAllocation/useCategories";
 
 const TransactionFormSchema = z.object({
   // TODO:(lewis 2026-10-27 11:07) need to decide if this is a good idea or not, a hook refactor will probably answer the question
   accountId: z.string().min(1, "Account ID is required"),
   date: z.date(),
   payeeId: z.string().nullish(),
+  transferAccountId: z.string().nullish(),
   categoryName: z.string(),
   categoryId: z.string().optional(),
   memo: z.string(),
@@ -99,11 +103,14 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
 
   const accountId = context.type === "ACCOUNT" ? context.accountId : undefined;
 
+  const {
+    data: { payees, accounts },
+  } = useBudgetSnapshot();
+
   const transactionForm: TransactionForm = useForm<TransactionFormData>({
     defaultValues: {
       accountId: accountId,
       date: new Date(),
-      payeeId: null,
       categoryName: "",
       categoryId: "",
       memo: "",
@@ -117,7 +124,10 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
   const { isDirty } = transactionForm.formState;
 
   const selectDate = useSelectDate();
-  const selectPayee = useSelectPayee();
+  const selectPayee = useSelectPayee(accountId, () => {
+    setValue("transferAccountId", null);
+    setValue("payeeId", null);
+  });
   const selectCategory = useSelectCategory();
 
   const handleSelectDate = () => {
@@ -160,11 +170,22 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     }
   };
 
-  const handleSelectPayee = (_: {
+  const handleSelectPayee = (payee: {
     name: string;
     id: string;
     type: "payee" | "account";
   }) => {
+    selectPayee.select({ name: payee.name, id: payee.id, type: payee.type });
+
+    setValue("payeeId", payee.type === "payee" ? payee.id : undefined, {
+      shouldDirty: true,
+    });
+
+    setValue(
+      "transferAccountId",
+      payee.type === "account" ? payee.id : undefined,
+      { shouldDirty: true }
+    );
     // if (item.type === "account") {
     //   console.log("disable category");
     // }
@@ -303,45 +324,78 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     const formValues = transactionForm.getValues();
 
     const { inflow, outflow } = calculateNetChange(
-      Number(formValues.inflow) ?? 0,
-      Number(formValues.outflow) ?? 0
+      Number(formValues.inflow) || 0,
+      Number(formValues.outflow) || 0
     );
 
-    if (transactionEditorState.mode === TransactionEditorMode.Edit) {
-      console.log("edit transaction", formValues);
+    const accountId = asAccountId(formValues.accountId);
 
-      editTransaction({
-        transactionId: asTransactionId(transactionEditorState.transactionId!),
-        updates: {
-          accountId: asAccountId(formValues.accountId),
-          categoryId:
-            formValues.categoryId !== undefined
-              ? asCategoryId(formValues.categoryId)
-              : undefined,
-          payeeId:
-            formValues.payeeId !== undefined && formValues.payeeId !== null
-              ? asPayeeId(formValues.payeeId)
-              : undefined,
-          memo: formValues.memo,
-          date: normaliseDate(formValues.date).toISOString(),
-          inflow: inflow?.toString(),
-          outflow: outflow?.toString(),
-        },
-      });
+    const transferAccountId = formValues.transferAccountId
+      ? asAccountId(formValues.transferAccountId)
+      : undefined;
+
+    const payeeId = formValues.payeeId
+      ? asPayeeId(formValues.payeeId)
+      : undefined;
+
+    const categoryId = transferAccountId
+      ? undefined
+      : formValues.categoryId
+        ? asCategoryId(formValues.categoryId)
+        : undefined;
+
+    const date = normaliseDate(formValues.date).toISOString();
+
+    const amounts = {
+      inflow: inflow?.toString(),
+      outflow: outflow?.toString(),
+    };
+
+    if (transactionEditorState.mode === TransactionEditorMode.Edit) {
+      const transactionId = asTransactionId(
+        transactionEditorState.transactionId!
+      );
+
+      const isPayeeInputEmpty = selectPayee.input.value === "";
+
+      const commonUpdates = {
+        accountId,
+        payeeId: isPayeeInputEmpty ? null : payeeId,
+        memo: formValues.memo,
+        date,
+        ...amounts,
+      };
+
+      if (transferAccountId == null) {
+        editTransaction({
+          transactionId,
+          updates: {
+            ...commonUpdates,
+            transferAccountId: null,
+            categoryId,
+          },
+        });
+      } else {
+        editTransaction({
+          transactionId,
+          updates: {
+            ...commonUpdates,
+            transferAccountId,
+          },
+        });
+      }
     } else {
       createTransaction({
-        accountId: asAccountId(formValues.accountId),
-        categoryId: formValues.categoryId
-          ? asCategoryId(formValues.categoryId)
-          : undefined,
-        payeeId: formValues.payeeId ? asPayeeId(formValues.payeeId) : undefined,
+        accountId,
+        categoryId,
+        transferAccountId,
+        payeeId,
         memo: formValues.memo,
-        date: normaliseDate(formValues.date).toISOString(),
-        inflow: inflow?.toString(),
-        outflow: outflow?.toString(),
+        date,
+        ...amounts,
       });
     }
-    transactionForm.reset();
+
     cancel();
   };
 
@@ -401,44 +455,71 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     });
   };
 
-  const loadTransactionForEdit = (transaction: any, txId: string) => {
-    // Reset form with transaction data
-    transactionForm.reset({
+  const loadTransactionForEdit = (
+    transaction: DetailedTransaction,
+    txId: TransactionId
+  ) => {
+    const isTransfer = transaction.type === "transfer";
+
+    const categoryName =
+      !isTransfer && !transaction.unassigned
+        ? `${transaction.categoryGroup.name}: ${transaction.category.name}`
+        : "";
+
+    const categoryId = isTransfer ? "" : transaction.category.id;
+    const payeeId = isTransfer ? null : transaction.payee?.id;
+    const transferAccountId = isTransfer ? transaction.transferAccount.id : "";
+
+    if (isTransfer) {
+      const account = accounts[transaction.transferAccount.id];
+
+      if (account) {
+        selectPayee.loadPayee({
+          name: `To/From ${account.name}`,
+          id: account.id,
+          type: "account",
+        });
+      }
+    } else if (transaction.payee) {
+      const payee = payees[transaction.payee.id];
+
+      if (payee) {
+        selectPayee.loadPayee({
+          name: payee.name,
+          id: payee.id,
+          type: "payee",
+        });
+      }
+    }
+
+    const formatAmount = (amount: number) =>
+      amount === 0 ? "" : amount.toFixed(2);
+
+    const formValues: TransactionFormData = {
       accountId: transaction.accountId,
       date: new Date(transaction.date),
-      payeeId: transaction.payee || null,
-      categoryName: transaction.unassigned
-        ? ""
-        : `${transaction.categoryGroup.name}: ${transaction.category.name}` ||
-          "",
-      categoryId: transaction.categoryId || "",
-      memo: transaction.memo || "",
-      outflow:
-        transaction.outflow !== undefined && transaction.outflow !== null
-          ? transaction.outflow === 0
-            ? ""
-            : transaction.outflow.toFixed(2)
-          : "",
-      inflow:
-        transaction.inflow !== undefined && transaction.inflow !== null
-          ? transaction.inflow === 0
-            ? ""
-            : transaction.inflow.toFixed(2)
-          : "",
-    });
+      payeeId,
+      categoryName,
+      categoryId,
+      transferAccountId,
+      memo: transaction.memo,
+      outflow: formatAmount(transaction.outflow),
+      inflow: formatAmount(transaction.inflow),
+    };
 
-    // Open the form with the transaction ID
-    // TODO: this needs to be renamed because its for edit here
+    transactionForm.reset(formValues);
+
     setTransactionEditorState({
       open: true,
       mode: TransactionEditorMode.Edit,
       displayAccountField: accountId === "all",
-      accountId: accountId,
+      accountId,
       transactionId: transaction.id,
       showWarning: false,
       editingTransactionId: txId,
     });
   };
+
   return {
     form: transactionForm,
     transactionEditorState,

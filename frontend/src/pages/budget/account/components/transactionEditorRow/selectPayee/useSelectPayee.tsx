@@ -2,75 +2,9 @@ import { useAppDispatch } from "@/core/hooks/reduxHooks";
 import { toggleManagePayees } from "@/core/slices/dialogSlice";
 import { useMemo, useReducer, useRef } from "react";
 import { usePopover } from "../selectCategory";
-
-// TODO:(lewis 2025-11-29 12:10) this needs to come from api
-//// transferable accounts
-
-// TODO:(lewis 2025-11-29 12:28)   // when choosing transfer category needs to be disabled
-
-const accounts = [
-  {
-    name: "account1",
-  },
-  {
-    name: "account2",
-  },
-];
-
-//// payees
-
-type Payee = {
-  name: string;
-};
-
-const payees: Payee[] = [
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test",
-  },
-  {
-    name: "test1",
-  },
-  {
-    name: "test43",
-  },
-  {
-    name: "testba",
-  },
-  {
-    name: "testb",
-  },
-];
-// const payees: Payee[] = [
-//   {
-//     name: "test",
-//   },
-//   {
-//     name: "test",
-//   },
-// ];
-
-// only add a new payee if they don't exist when adding or editing a transaction
+import { AccountId } from "@/pages/budget/allocation/types/types";
+import { PayeeBranded } from "@/core/types/NormalizedData";
+import { useBudgetSnapshot } from "@/pages/budget/allocation/hooks/useAllocation/useCategories";
 
 const initialState: State = { status: "idle" };
 
@@ -79,7 +13,12 @@ type State =
   | { status: "filtering"; input: string }
   | { status: "exactMatch"; input: string }
   | { status: "noMatch"; input: string }
-  | { status: "selected"; input: string };
+  | {
+      status: "selected";
+      input: string;
+      id: string;
+      type: "payee" | "account";
+    };
 
 type Action =
   | {
@@ -88,37 +27,74 @@ type Action =
       hasExactMatch: boolean;
       hasResults: boolean;
     }
-  | { type: "SELECT"; input: string }
+  | {
+      type: "SELECT";
+      input: string;
+      id: string;
+      itemType: "payee" | "account";
+    }
   | { type: "RESET" };
 
 function reducer(_state: State, action: Action): State {
-  if (action.type === "INPUT_CHANGED") {
-    if (action.hasExactMatch) {
-      return { status: "exactMatch", input: action.input };
-    }
-    if (!action.hasResults) {
-      return { status: "noMatch", input: action.input };
-    }
+  switch (action.type) {
+    case "INPUT_CHANGED":
+      if (action.hasExactMatch) {
+        return { status: "exactMatch", input: action.input };
+      }
 
-    return { status: "filtering", input: action.input };
-  }
-  if (action.type === "RESET") {
-    return { status: "idle" };
-  }
-  if (action.type === "SELECT") {
-    return { status: "selected", input: action.input };
-  }
+      if (!action.hasResults) {
+        return { status: "noMatch", input: action.input };
+      }
 
-  return { status: "idle" };
+      return { status: "filtering", input: action.input };
+
+    case "SELECT":
+      return {
+        status: "selected",
+        input: action.input,
+        id: action.id,
+        type: action.itemType,
+      };
+
+    case "RESET":
+      return { status: "idle" };
+  }
 }
 
-export const useSelectPayee = () => {
+export const useSelectPayee = (accountId?: AccountId, onClear?: () => void) => {
   const popover = usePopover();
 
   const ref = useRef<HTMLInputElement>(null);
 
   const dispatch = useAppDispatch();
   const [inputState, dispatchReducer] = useReducer(reducer, initialState);
+
+  const {
+    data: { payees, accounts },
+  } = useBudgetSnapshot();
+  const userPayees: PayeeBranded[] = [];
+  const systemPayees: PayeeBranded[] = [];
+
+  for (const payee of Object.values(payees)) {
+    switch (payee.origin) {
+      case "SYSTEM":
+        systemPayees.push(payee);
+        break;
+
+      case "USER":
+        userPayees.push(payee);
+        break;
+
+      default: {
+        const exhaustiveCheck: never = payee.origin;
+        throw new Error(`Unhandled payee origin: ${exhaustiveCheck}`);
+      }
+    }
+  }
+
+  const transferableAccounts = Object.values(accounts).filter(
+    (acc) => acc.id !== accountId
+  );
 
   const value = inputState.status !== "idle" ? inputState.input : "";
 
@@ -127,16 +103,17 @@ export const useSelectPayee = () => {
 
     if (value === "") {
       dispatchReducer({ type: "RESET" });
+      onClear?.();
       return;
     }
 
     const hasExactMatch =
-      payees.some((p) => p.name === value) ||
-      accounts.some((a) => a.name === value);
+      userPayees.some((p) => p.name === value) ||
+      transferableAccounts.some((a) => a.name === value);
 
     const hasResults =
-      payees.some((p) => p.name.includes(value)) ||
-      accounts.some((a) => a.name.includes(value));
+      userPayees.some((p) => p.name.includes(value)) ||
+      transferableAccounts.some((a) => a.name.includes(value));
 
     dispatchReducer({
       type: "INPUT_CHANGED",
@@ -147,13 +124,13 @@ export const useSelectPayee = () => {
   };
 
   const filteredPayees = useMemo(() => {
-    if (inputState.status === "idle") return payees;
-    return payees.filter((p) => p.name.includes(value));
+    if (inputState.status === "idle") return userPayees;
+    return userPayees.filter((p) => p.name.includes(value));
   }, [value, inputState.status]);
 
   const filteredAccounts = useMemo(() => {
-    if (inputState.status === "idle") return accounts;
-    return accounts.filter((a) => a.name.includes(value));
+    if (inputState.status === "idle") return transferableAccounts;
+    return transferableAccounts.filter((a) => a.name.includes(value));
   }, [value, inputState.status]);
 
   // TODO:(lewis 2025-12-03 12:18) when selecting account needs to say to/from acc
@@ -170,8 +147,22 @@ export const useSelectPayee = () => {
     dispatchReducer({
       type: "SELECT",
       input: item.name,
+      id: item.id,
+      itemType: item.type,
     });
-    console.log("focus next input");
+  };
+
+  const loadPayee = (item: {
+    name: string;
+    id: string;
+    type: "payee" | "account";
+  }) => {
+    dispatchReducer({
+      type: "SELECT",
+      input: item.name,
+      id: item.id,
+      itemType: item.type,
+    });
   };
 
   const handleOpenManagePayeesDialog = () => {
@@ -196,6 +187,7 @@ export const useSelectPayee = () => {
     filteredPayees,
     filteredAccounts,
     select: handleSelect,
+    loadPayee,
     openManagePayeesDialog: handleOpenManagePayeesDialog,
     focus,
     popover: {
