@@ -40,6 +40,7 @@ export function SelectCategory({ selectCategory }: SelectCategoryProps) {
     ref,
     input,
     isExactMatch,
+    isDisabled,
     handleInputChange,
     handleFocus,
     handleBlur,
@@ -80,10 +81,14 @@ export function SelectCategory({ selectCategory }: SelectCategoryProps) {
       }}
     >
       <PopoverTrigger className="w-full" asChild>
-        <div className="flex items-center pr-2 bg-white ring-[1px] focus-visible:ring-sky-700 ring-sky-700 rounded-sm overflow-hidden">
+        <div
+          className={`flex items-center pr-2 ring-[1px] focus-visible:ring-sky-700 ring-sky-700 rounded-sm overflow-hidden ${isDisabled ? "bg-gray-200 text-gray-400" : "bg-white"}
+`}
+        >
           <input
             aria-label="Category"
-            className="px-2 w-full rounded-sm text-ellipsis focus:outline-none focus:ring-0"
+            className="px-2 w-full rounded-sm text-ellipsis bg-transparent focus:outline-none focus:ring-0"
+            disabled={isDisabled}
             placeholder="Category"
             onFocus={handleFocus}
             ref={ref}

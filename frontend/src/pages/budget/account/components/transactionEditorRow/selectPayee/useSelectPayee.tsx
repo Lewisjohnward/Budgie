@@ -61,7 +61,11 @@ function reducer(_state: State, action: Action): State {
   }
 }
 
-export const useSelectPayee = (accountId?: AccountId, onClear?: () => void) => {
+export const useSelectPayee = (
+  accountId?: AccountId,
+  onClear?: () => void,
+  payeeIsNotATransfer?: () => void
+) => {
   const popover = usePopover();
 
   const ref = useRef<HTMLInputElement>(null);
@@ -101,9 +105,11 @@ export const useSelectPayee = (accountId?: AccountId, onClear?: () => void) => {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
 
+    onClear?.();
+    payeeIsNotATransfer?.();
+
     if (value === "") {
       dispatchReducer({ type: "RESET" });
-      onClear?.();
       return;
     }
 
