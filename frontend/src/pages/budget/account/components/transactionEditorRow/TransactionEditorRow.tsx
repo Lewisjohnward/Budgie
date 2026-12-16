@@ -17,6 +17,7 @@ export function TransactionEditorRow({
   transactionEditor,
 }: TransactionEditorRow) {
   const { register } = transactionEditor.form;
+  console.log(transactionEditor.state.displayAccountField);
 
   return (
     <FormProvider {...transactionEditor.form}>

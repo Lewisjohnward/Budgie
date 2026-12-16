@@ -52,10 +52,12 @@ function AccountContent({
     accountsAvailable,
     table,
     openTransactionEditor,
+    transferableAccounts,
     transactionEditor,
     uncategorisedTransactions,
     handleDeleteSelectedTransactions,
     handleDuplicateTransactions,
+    handleMoveTransactions,
   } = useAccount(accountId);
 
   // TODO:(lewis 2025-12-03 12:57) can this go in useAccount?
@@ -111,7 +113,9 @@ function AccountContent({
           transactionEditor={transactionEditor}
           onDeleteSelected={handleDeleteSelectedTransactions}
           onDuplicateSelected={handleDuplicateTransactions}
+          onMoveTransactions={handleMoveTransactions}
           disableVirtualisation={disableVirtualisation}
+          transferableAccounts={transferableAccounts}
         />
       }
     />

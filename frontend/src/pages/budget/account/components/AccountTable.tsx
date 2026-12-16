@@ -1,11 +1,15 @@
 import { MdDelete } from "react-icons/md";
-import { FaCopy } from "react-icons/fa";
+import { FaArrowRight, FaCopy } from "react-icons/fa";
 import { flexRender } from "@tanstack/react-table";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuPortal,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/core/components/uiLibrary/context-menu";
 import {
@@ -23,12 +27,16 @@ import { Button } from "@/core/components/uiLibrary/button";
 import { TransactionEditor, TransactionTable } from "../hooks/useAccount";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
+import { AccountId } from "../../allocation/types/types";
+import { AccountBranded } from "@/core/types/NormalizedData";
 
 type AccountTableProps = {
   table: TransactionTable;
   transactionEditor: TransactionEditor;
   onDeleteSelected: () => void;
   onDuplicateSelected: () => void;
+  onMoveTransactions: (accountId: AccountId) => void;
+  transferableAccounts: AccountBranded[];
   disableVirtualisation?: boolean;
 };
 
@@ -37,6 +45,8 @@ export function AccountTable({
   transactionEditor,
   onDeleteSelected,
   onDuplicateSelected,
+  onMoveTransactions,
+  transferableAccounts,
   disableVirtualisation = false,
 }: AccountTableProps) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
@@ -54,9 +64,9 @@ export function AccountTable({
   const rowsToRender = disableVirtualisation
     ? rows.map((row, index) => ({ row, index }))
     : virtualRows.map((virtualRow) => ({
-      row: rows[virtualRow.index],
-      index: virtualRow.index,
-    }));
+        row: rows[virtualRow.index],
+        index: virtualRow.index,
+      }));
 
   const visibleColumnCount = table.table.getVisibleLeafColumns().length;
   const isTransactionEditorOpen = transactionEditor.state.open;
@@ -95,9 +105,9 @@ export function AccountTable({
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                   </TableHead>
                 );
               })}
@@ -213,7 +223,6 @@ export function AccountTable({
                     </ContextMenuItem>
 
                     <ContextMenuSeparator />
-
                     <ContextMenuItem
                       onClick={onDuplicateSelected}
                       className="justify-start gap-4"
@@ -221,6 +230,27 @@ export function AccountTable({
                       <FaCopy />
                       Duplicate
                     </ContextMenuItem>
+                    <ContextMenuSub>
+                      <ContextMenuSubTrigger className="justify-start gap-4">
+                        <FaArrowRight />
+                        Move
+                      </ContextMenuSubTrigger>
+
+                      <ContextMenuPortal>
+                        <ContextMenuSubContent className="w-56">
+                          {transferableAccounts.map((account) => (
+                            <ContextMenuItem
+                              key={account.id}
+                              onSelect={() => {
+                                onMoveTransactions(account.id);
+                              }}
+                            >
+                              {account.name}
+                            </ContextMenuItem>
+                          ))}
+                        </ContextMenuSubContent>
+                      </ContextMenuPortal>
+                    </ContextMenuSub>
                   </ContextMenuContent>
                 </ContextMenu>
               ))}

@@ -7,6 +7,7 @@ import {
   DetailedTransaction,
   AccountOverview,
 } from "./types";
+import { AccountBranded } from "@/core/types/NormalizedData";
 
 // Input
 type UseAccountDataParams = {
@@ -16,6 +17,7 @@ type UseAccountDataParams = {
 // Output
 export type UseAccountData = {
   selectedAccount: AccountOverview;
+  transferableAccounts: AccountBranded[];
   accountsAvailable: boolean;
   numberOfUncategorisedTransactions: number;
 };
@@ -106,20 +108,25 @@ export const useAccountData = ({
     () =>
       chosenAccount === "all"
         ? {
-          name: "All Accounts",
-          type: "ALL_ACCOUNTS",
-          balance: sumBalance,
-          transactions: detailedTransactions,
-        }
+            name: "All Accounts",
+            type: "ALL_ACCOUNTS",
+            balance: sumBalance,
+            transactions: detailedTransactions,
+          }
         : {
-          name: chosenAccount.name,
-          type: chosenAccount.type,
-          balance: chosenAccount.balance,
-          transactions: detailedTransactions,
-          id: accountId,
-        },
+            name: chosenAccount.name,
+            type: chosenAccount.type,
+            balance: chosenAccount.balance,
+            transactions: detailedTransactions,
+            id: accountId,
+          },
     [chosenAccount, sumBalance, detailedTransactions, accountId]
   );
+
+  const transferableAccounts =
+    selectedAccount.type === "ALL_ACCOUNTS"
+      ? accounts
+      : accounts.filter((account) => account.id !== selectedAccount.id);
 
   const accountsAvailable = accounts.length > 0;
 
@@ -129,6 +136,7 @@ export const useAccountData = ({
 
   return {
     selectedAccount,
+    transferableAccounts,
     accountsAvailable,
     numberOfUncategorisedTransactions,
   };

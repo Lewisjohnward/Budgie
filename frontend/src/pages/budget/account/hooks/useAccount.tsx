@@ -6,11 +6,13 @@ import { AccountId } from "../../allocation/types/types";
 import {
   useDeleteTransactionsMutation,
   useDuplicateTransactionsMutation,
+  useEditBulkTransactionsMutation,
 } from "@/core/api/budget/transaction/transactionApiSlice";
 
 export const useAccount = (accountId: AccountId) => {
   const {
     selectedAccount,
+    transferableAccounts,
     accountsAvailable,
     numberOfUncategorisedTransactions,
   } = useAccountData({ accountId });
@@ -77,6 +79,7 @@ export const useAccount = (accountId: AccountId) => {
 
   const [deleteTransactions] = useDeleteTransactionsMutation();
   const [duplicateTransactions] = useDuplicateTransactionsMutation();
+  const [editBulkTransactions] = useEditBulkTransactionsMutation();
 
   const handleDeleteSelectedTransactions = () => {
     deleteTransactions({ transactionIds: transactionTable.selectedRowIds });
@@ -96,6 +99,24 @@ export const useAccount = (accountId: AccountId) => {
     duplicateTransactions({ transactionIds });
   };
 
+  const handleMoveTransactions = (accountId: AccountId) => {
+    const rows = transactionTable.table.getRowModel().rows;
+    const selectedRowIds = Object.keys(
+      transactionTable.table.getState().rowSelection
+    ).filter((id) => transactionTable.table.getState().rowSelection[id]);
+
+    const transactionIds = rows
+      .filter((row) => selectedRowIds.includes(row.id))
+      .map((row) => row.original.id);
+
+    editBulkTransactions({
+      transactionIds,
+      updates: {
+        accountId,
+      },
+    });
+  };
+
   const isDisplayingAllAccounts = selectedAccount.name === "All Accounts";
 
   return {
@@ -112,6 +133,8 @@ export const useAccount = (accountId: AccountId) => {
     // crud
     handleDeleteSelectedTransactions,
     handleDuplicateTransactions,
+    handleMoveTransactions,
+    transferableAccounts,
 
     openTransactionEditor,
     transactionEditor: {
