@@ -48,6 +48,25 @@ export const setMemoField = async (user: UserEvent, memo: string) => {
   await user.type(memoInput, memo);
 };
 
+export const setPayeeField = async (
+  user: UserEvent,
+  payee: string
+): Promise<HTMLElement> => {
+  const payeeInput = await screen.findByRole("textbox", {
+    name: /payee/i,
+  });
+
+  await user.click(payeeInput);
+
+  const payeeOption = await screen.findByRole("button", {
+    name: `To/From ${payee}`,
+  });
+
+  await user.click(payeeOption);
+
+  return payeeInput;
+};
+
 export const createTransaction = async (
   user: UserEvent,
   options: CreateTransactionOptions
@@ -55,17 +74,7 @@ export const createTransaction = async (
   await openTransactionEditor(user);
 
   if (options.payee) {
-    const payeeInput = await screen.findByRole("textbox", {
-      name: /payee/i,
-    });
-
-    await user.click(payeeInput);
-
-    const payeeOption = await screen.findByRole("button", {
-      name: `To/From ${options.payee}`,
-    });
-
-    await user.click(payeeOption);
+    await setPayeeField(user, options.payee);
   }
 
   if (options.category) {
@@ -175,4 +184,16 @@ export const assertTransactionFormHasDefaultValues = async () => {
   expect(await screen.findByRole("textbox", { name: /outflow/i })).toHaveValue(
     ""
   );
+};
+
+export const assertCategoryFieldState = (state: "enabled" | "disabled") => {
+  const categoryInput = screen.getByRole("textbox", {
+    name: /category/i,
+  });
+
+  if (state === "disabled") {
+    expect(categoryInput).toBeDisabled();
+  } else {
+    expect(categoryInput).toBeEnabled();
+  }
 };

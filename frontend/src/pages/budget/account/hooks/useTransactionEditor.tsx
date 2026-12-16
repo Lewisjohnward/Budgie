@@ -124,15 +124,19 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
   const { isDirty } = transactionForm.formState;
 
   const selectDate = useSelectDate();
-  const selectPayee = useSelectPayee(accountId, () => {
-    setValue("transferAccountId", null);
-    setValue("payeeId", null);
-  });
+  const selectPayee = useSelectPayee(
+    accountId,
+    () => {
+      setValue("transferAccountId", null);
+      setValue("payeeId", null);
+    },
+    () => selectCategory.enable()
+  );
   const selectCategory = useSelectCategory();
 
   const handleSelectDate = () => {
     selectDate.popover.close();
-    selectCategory.focus();
+    selectPayee.focus();
   };
 
   const handleInputChangeDate = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -194,7 +198,8 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     //   input: item.name,
     // });
     selectPayee.popover.close();
-    selectCategory.focus();
+    transactionForm.setFocus("memo");
+    selectCategory.disable();
   };
 
   const handleSelectCategory = (

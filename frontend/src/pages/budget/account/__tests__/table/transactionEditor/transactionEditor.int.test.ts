@@ -13,6 +13,8 @@ import {
   assertTransactionEditorIsClosed,
   assertTransactionFormHasDefaultValues,
   createTransaction,
+  setPayeeField,
+  assertCategoryFieldState,
 } from "../../helpers/table.helpers";
 import { createTransactionHandler } from "./transactionEditor.msw";
 import { baseSnapshot } from "./transactionEditor.snapshot";
@@ -102,6 +104,25 @@ describe("transaction editor row", () => {
 
     await openTransactionEditor(user);
     await assertTransactionFormHasDefaultValues();
+  });
+
+  it("disables category input when a transfer account is selected", async () => {
+    await openTransactionEditor(user);
+
+    await setPayeeField(user, "test-account 2");
+
+    assertCategoryFieldState("disabled");
+  });
+
+  it("enables category input when a transfer payee is edited", async () => {
+    await openTransactionEditor(user);
+
+    const payeeInput = await setPayeeField(user, "test-account 2");
+
+    await user.click(payeeInput);
+    await user.keyboard("{Backspace}");
+
+    assertCategoryFieldState("enabled");
   });
 
   describe("keyboard", () => {

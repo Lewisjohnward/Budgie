@@ -89,6 +89,7 @@ export const useSelectCategory = () => {
   const ref = useRef<HTMLInputElement>(null);
   const popover = usePopover();
   const { data } = useBudgetSnapshot();
+  const [isDisabled, setIsDisabled] = useState(false);
 
   const {
     months,
@@ -115,6 +116,14 @@ export const useSelectCategory = () => {
     [categoryGroupsArray]
   );
 
+  const disable = () => {
+    setIsDisabled(true);
+  };
+
+  const enable = () => {
+    setIsDisabled(false);
+  };
+
   const [inputState, dispatchReducer] = useReducer(reducer, initialState);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
 
@@ -133,6 +142,7 @@ export const useSelectCategory = () => {
     dispatchReducer({
       type: "RESET",
     });
+    enable();
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -165,8 +175,8 @@ export const useSelectCategory = () => {
 
       const fullNameMatches = categoryGroup
         ? `${categoryGroup.name}: ${category.name}`
-          .toLowerCase()
-          .includes(normalizedValue)
+            .toLowerCase()
+            .includes(normalizedValue)
         : false;
 
       return categoryNameMatches || fullNameMatches;
@@ -212,8 +222,8 @@ export const useSelectCategory = () => {
 
       const fullNameMatches = categoryGroup
         ? `${categoryGroup.name}: ${category.name}`
-          .toLowerCase()
-          .includes(normalizedInput)
+            .toLowerCase()
+            .includes(normalizedInput)
         : false;
 
       return categoryNameMatches || fullNameMatches;
@@ -409,6 +419,9 @@ export const useSelectCategory = () => {
     highlightedIndex,
     flatFilteredCategoryIds,
     reset,
+    isDisabled,
+    enable,
+    disable,
     focus,
     currentMonthByCategoryId,
     categoryGroups,
