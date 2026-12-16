@@ -317,7 +317,7 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
       setTransactionEditorState({
         open: false,
         mode: TransactionEditorMode.Add,
-        displayAccountField: false,
+        displayAccountField: context.type === "ALL_ACCOUNTS",
         accountId: "",
         showWarning: false,
         editingTransactionId: undefined,
@@ -431,7 +431,7 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     setTransactionEditorState({
       open: true,
       mode: TransactionEditorMode.Add,
-      displayAccountField: accountId === "all",
+      displayAccountField: context.type === "ALL_ACCOUNTS",
       accountId: accountId || "",
       showWarning: false,
       editingTransactionId: undefined,
@@ -518,7 +518,7 @@ export const useTransactionEditor = (context: TransactionEditorContext) => {
     setTransactionEditorState({
       open: true,
       mode: TransactionEditorMode.Edit,
-      displayAccountField: accountId === "all",
+      displayAccountField: context.type === "ALL_ACCOUNTS",
       accountId,
       transactionId: transaction.id,
       showWarning: false,

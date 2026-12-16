@@ -18,114 +18,154 @@ import {
 } from "../../helpers/table.helpers";
 import { createTransactionHandler } from "./transactionEditor.msw";
 import { baseSnapshot } from "./transactionEditor.snapshot";
+import { createStore } from "@/core/store/store";
 
 setupTestServer();
 
-const setupTransactionEditorTest = async (snapshot: ApiBudgetSnapshot) => {
+const setupTransactionEditorTest = async (
+  snapshot: ApiBudgetSnapshot,
+  initialRoute = "/budget/account/acc_1"
+) => {
   setSnapshot(snapshot);
   server.use(createTransactionHandler);
-  renderAccountPage();
-  await assertAccountTitle("test-account 1");
+  renderAccountPage(createStore(), initialRoute);
+
+  await assertAccountTitle(
+    initialRoute === "/budget/account/all" ? "All Accounts" : "test-account 1"
+  );
+
   return setupUser();
 };
 
 describe("transaction editor row", () => {
-  let user: UserEvent;
-  beforeEach(async () => {
-    user = await setupTransactionEditorTest(baseSnapshot);
-  });
+  describe("layout", () => {
+    it("displays account chooser when displaying all transactions", async () => {
+      const user = await setupTransactionEditorTest(
+        baseSnapshot,
+        "/budget/account/all"
+      );
 
-  it("opens when the user clicks add transaction", async () => {
-    await openTransactionEditor(user);
-  });
+      await openTransactionEditor(user);
 
-  it("closes when the user clicks cancel", async () => {
-    await openTransactionEditor(user);
-
-    await closeTransactionEditor(user);
-  });
-
-  it("creates a transaction when the user clicks submit", async () => {
-    await assertAccountTitle("test-account 1");
-
-    await openTransactionEditor(user);
-
-    await createTransaction(user, {
-      memo: "test transaction",
-      outflow: 10,
+      expect(
+        screen.getByRole("textbox", { name: "Select account" })
+      ).toBeInTheDocument();
     });
 
-    await assertTransaction({
-      date: new Date(),
-      category: "This needs a category",
-      memo: "test transaction",
-      outflow: 10,
-      inflow: 0,
-    });
+    it("does not display account chooser when displaying a specific account", async () => {
+      const user = await setupTransactionEditorTest(baseSnapshot);
 
-    await assertTransactionEditorIsClosed();
+      await openTransactionEditor(user);
+
+      expect(
+        screen.queryByRole("textbox", { name: "Select account" })
+      ).not.toBeInTheDocument();
+    });
   });
 
-  it("creates a transaction and keeps the editor open with an empty form when saving and adding another", async () => {
-    await createTransaction(user, {
-      memo: "test transaction",
-      outflow: 10,
-      saveAndAddAnother: true,
+  describe("behaviour", () => {
+    let user: UserEvent;
+    beforeEach(async () => {
+      user = await setupTransactionEditorTest(baseSnapshot);
     });
 
-    await assertTransaction({
-      date: new Date(),
-      category: "This needs a category",
-      memo: "test transaction",
-      outflow: 10,
-      inflow: 0,
+    it("opens when the user clicks add transaction", async () => {
+      await openTransactionEditor(user);
     });
 
-    await assertTransactionFormHasDefaultValues();
-  });
+    it("closes when the user clicks cancel", async () => {
+      await openTransactionEditor(user);
 
-  it("form should be cleared after submiting a transfer transaction", async () => {
-    await createTransaction(user, {
-      payee: "test-account 2",
-      memo: "test transaction",
-      outflow: 10,
+      await closeTransactionEditor(user);
     });
 
-    await openTransactionEditor(user);
-    await assertTransactionFormHasDefaultValues();
-  });
+    it("creates a transaction when the user clicks submit", async () => {
+      await assertAccountTitle("test-account 1");
 
-  it("form should be cleared after submiting a categorised transaction", async () => {
-    await createTransaction(user, {
-      category: "groceries",
-      memo: "test transaction",
-      outflow: 10,
+      await openTransactionEditor(user);
+
+      await createTransaction(user, {
+        memo: "test transaction",
+        outflow: 10,
+      });
+
+      await assertTransaction({
+        date: new Date(),
+        category: "This needs a category",
+        memo: "test transaction",
+        outflow: 10,
+        inflow: 0,
+      });
+
+      await assertTransactionEditorIsClosed();
     });
 
-    await openTransactionEditor(user);
-    await assertTransactionFormHasDefaultValues();
-  });
+    it("creates a transaction and keeps the editor open with an empty form when saving and adding another", async () => {
+      await createTransaction(user, {
+        memo: "test transaction",
+        outflow: 10,
+        saveAndAddAnother: true,
+      });
 
-  it("disables category input when a transfer account is selected", async () => {
-    await openTransactionEditor(user);
+      await assertTransaction({
+        date: new Date(),
+        category: "This needs a category",
+        memo: "test transaction",
+        outflow: 10,
+        inflow: 0,
+      });
 
-    await setPayeeField(user, "test-account 2");
+      await assertTransactionFormHasDefaultValues();
+    });
 
-    assertCategoryFieldState("disabled");
-  });
+    it("form should be cleared after submiting a transfer transaction", async () => {
+      await createTransaction(user, {
+        payee: "test-account 2",
+        memo: "test transaction",
+        outflow: 10,
+      });
 
-  it("enables category input when a transfer payee is edited", async () => {
-    await openTransactionEditor(user);
+      await openTransactionEditor(user);
+      await assertTransactionFormHasDefaultValues();
+    });
 
-    const payeeInput = await setPayeeField(user, "test-account 2");
+    it("form should be cleared after submiting a categorised transaction", async () => {
+      await createTransaction(user, {
+        category: "groceries",
+        memo: "test transaction",
+        outflow: 10,
+      });
 
-    await user.click(payeeInput);
-    await user.keyboard("{Backspace}");
+      await openTransactionEditor(user);
+      await assertTransactionFormHasDefaultValues();
+    });
 
-    assertCategoryFieldState("enabled");
+    it("disables category input when a transfer account is selected", async () => {
+      await openTransactionEditor(user);
+
+      await setPayeeField(user, "test-account 2");
+
+      assertCategoryFieldState("disabled");
+    });
+
+    it("enables category input when a transfer payee is edited", async () => {
+      await openTransactionEditor(user);
+
+      const payeeInput = await setPayeeField(user, "test-account 2");
+
+      await user.click(payeeInput);
+      await user.keyboard("{Backspace}");
+
+      assertCategoryFieldState("enabled");
+    });
   });
 
   describe("keyboard", () => {
+    let user: UserEvent;
+    beforeEach(async () => {
+      user = await setupTransactionEditorTest(baseSnapshot);
+    });
+
     it("escape closes transaction editor", async () => {
       await openTransactionEditor(user);
       await user.keyboard("{Escape}");
