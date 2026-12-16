@@ -27,6 +27,7 @@ export const monthIds = {
 export const accountIds = {
   checking1: "acc_1",
   checking2: "acc_2",
+  checking3: "acc_3",
 };
 
 export const transactionIds = {
