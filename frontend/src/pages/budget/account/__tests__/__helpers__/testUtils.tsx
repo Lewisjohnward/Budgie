@@ -34,10 +34,13 @@ export const renderAccountRedirectTest = (store = createStore()) => {
   );
 };
 
-export const renderAccountPage = (store = createStore()) => {
+export const renderAccountPage = (
+  store = createStore(),
+  initialRoute = "/budget/account/acc_1"
+) => {
   return render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={["/budget/account/acc_1"]}>
+      <MemoryRouter initialEntries={[initialRoute]}>
         <Routes>
           <Route path="/budget" element={<BudgetPage />}>
             <Route

@@ -2,6 +2,20 @@ import { formatCurrency } from "@/core/utils/formatCurrency";
 import { screen, within } from "@testing-library/react";
 import { UserEvent } from "@testing-library/user-event";
 
+export const assertTableColumns = (expectedColumns: string[]) => {
+  const transactions = screen.getByRole("table", {
+    name: "Transactions",
+  });
+
+  const headers = within(transactions).getAllByRole("columnheader");
+
+  const actualColumns = headers
+    .map((header) => header.textContent?.trim())
+    .filter(Boolean);
+
+  expect(actualColumns).toEqual(expectedColumns);
+};
+
 export const getTransactionRow = async (memo: string) =>
   screen.findByRole("row", { name: new RegExp(memo, "i") });
 
