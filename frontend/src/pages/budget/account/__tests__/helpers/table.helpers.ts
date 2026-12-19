@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/core/utils/formatCurrency";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { UserEvent } from "@testing-library/user-event";
 
 export const assertTableColumns = (expectedColumns: string[]) => {
@@ -62,15 +62,23 @@ export const setMemoField = async (user: UserEvent, memo: string) => {
   await user.type(memoInput, memo);
 };
 
-export const setPayeeField = async (
-  user: UserEvent,
-  payee: string
+export const focusPayeeInput = async (
+  user: UserEvent
 ): Promise<HTMLElement> => {
   const payeeInput = await screen.findByRole("textbox", {
     name: /payee/i,
   });
 
   await user.click(payeeInput);
+
+  return payeeInput;
+};
+
+export const setPayeeField = async (
+  user: UserEvent,
+  payee: string
+): Promise<HTMLElement> => {
+  const payeeInput = await focusPayeeInput(user);
 
   const payeeOption = await screen.findByRole("button", {
     name: `To/From ${payee}`,
@@ -79,6 +87,23 @@ export const setPayeeField = async (
   await user.click(payeeOption);
 
   return payeeInput;
+};
+
+export const assertTransferOptions = async (
+  transferableAccountNames: string[]
+) => {
+  const expected = transferableAccountNames
+    .map((name) => `To/From ${name}`)
+    .sort();
+
+  await waitFor(() => {
+    const actual = screen
+      .queryAllByRole("button", { name: /^To\/From / })
+      .map((option) => option.textContent?.trim())
+      .sort();
+
+    expect(actual).toEqual(expected);
+  });
 };
 
 export const createTransaction = async (

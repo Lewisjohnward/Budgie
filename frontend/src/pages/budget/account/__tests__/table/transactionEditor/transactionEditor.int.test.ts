@@ -5,7 +5,7 @@ import { server, setupTestServer } from "../../__helpers__/msw/server";
 import { setSnapshot } from "../../__helpers__/msw/state";
 import { renderAccountPage } from "../../__helpers__/testUtils";
 import { setupUser } from "../../__helpers__/user";
-import { assertAccountTitle } from "../../helpers/account.helpers";
+import { assertAccountTitle, goToAccount } from "../../helpers/account.helpers";
 import {
   openTransactionEditor,
   closeTransactionEditor,
@@ -15,6 +15,8 @@ import {
   createTransaction,
   setPayeeField,
   assertCategoryFieldState,
+  focusPayeeInput,
+  assertTransferOptions,
 } from "../../helpers/table.helpers";
 import { createTransactionHandler } from "./transactionEditor.msw";
 import { baseSnapshot } from "./transactionEditor.snapshot";
@@ -157,6 +159,20 @@ describe("transaction editor row", () => {
       await user.keyboard("{Backspace}");
 
       assertCategoryFieldState("enabled");
+    });
+
+    describe("payee", () => {
+      it("lists the other accounts as transfer options after switching accounts", async () => {
+        await openTransactionEditor(user);
+        await focusPayeeInput(user);
+        await assertTransferOptions(["test-account 2"]);
+
+        await goToAccount(user, "test-account 2");
+
+        await openTransactionEditor(user);
+        await focusPayeeInput(user);
+        await assertTransferOptions(["test-account 1"]);
+      });
     });
   });
 

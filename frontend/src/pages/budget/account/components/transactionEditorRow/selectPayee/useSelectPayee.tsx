@@ -76,28 +76,34 @@ export const useSelectPayee = (
   const {
     data: { payees, accounts },
   } = useBudgetSnapshot();
-  const userPayees: PayeeBranded[] = [];
-  const systemPayees: PayeeBranded[] = [];
 
-  for (const payee of Object.values(payees)) {
-    switch (payee.origin) {
-      case "SYSTEM":
-        systemPayees.push(payee);
-        break;
+  const { userPayees } = useMemo(() => {
+    const user: PayeeBranded[] = [];
+    const system: PayeeBranded[] = [];
 
-      case "USER":
-        userPayees.push(payee);
-        break;
+    for (const payee of Object.values(payees)) {
+      switch (payee.origin) {
+        case "SYSTEM":
+          system.push(payee);
+          break;
 
-      default: {
-        const exhaustiveCheck: never = payee.origin;
-        throw new Error(`Unhandled payee origin: ${exhaustiveCheck}`);
+        case "USER":
+          user.push(payee);
+          break;
+
+        default: {
+          const exhaustiveCheck: never = payee.origin;
+          throw new Error(`Unhandled payee origin: ${exhaustiveCheck}`);
+        }
       }
     }
-  }
 
-  const transferableAccounts = Object.values(accounts).filter(
-    (acc) => acc.id !== accountId
+    return { userPayees: user, systemPayees: system };
+  }, [payees]);
+
+  const transferableAccounts = useMemo(
+    () => Object.values(accounts).filter((acc) => acc.id !== accountId),
+    [accounts, accountId]
   );
 
   const value = inputState.status !== "idle" ? inputState.input : "";
@@ -129,15 +135,21 @@ export const useSelectPayee = (
     });
   };
 
-  const filteredPayees = useMemo(() => {
-    if (inputState.status === "idle") return userPayees;
-    return userPayees.filter((p) => p.name.includes(value));
-  }, [value, inputState.status]);
+  const filteredPayees = useMemo(
+    () =>
+      inputState.status === "idle"
+        ? userPayees
+        : userPayees.filter((p) => p.name.includes(value)),
+    [userPayees, value, inputState.status]
+  );
 
-  const filteredAccounts = useMemo(() => {
-    if (inputState.status === "idle") return transferableAccounts;
-    return transferableAccounts.filter((a) => a.name.includes(value));
-  }, [value, inputState.status]);
+  const filteredAccounts = useMemo(
+    () =>
+      inputState.status === "idle"
+        ? transferableAccounts
+        : transferableAccounts.filter((a) => a.name.includes(value)),
+    [transferableAccounts, value, inputState.status]
+  );
 
   // TODO:(lewis 2025-12-03 12:18) when selecting account needs to say to/from acc
   // TODO:(lewis 2025-12-03 12:18) do i need a select action?
