@@ -56,21 +56,26 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
             (draft) => {
               const groups = Object.values(draft.categoryGroups.user);
 
-              const newGroup = {
+              draft.categoryGroups.user[tempId] = {
                 id: tempId,
                 name: arg.name,
                 // Put temp newly created category group at the last position
                 position: groups.length,
               };
-
-              draft.categoryGroups.user[tempId] = newGroup;
             }
           )
         );
 
-        try {
-          const { data } = await queryFulfilled;
+        let data: CreateCategoryGroupResult;
 
+        try {
+          ({ data } = await queryFulfilled);
+        } catch {
+          patchResult.undo();
+          return;
+        }
+
+        try {
           dispatch(
             budgetSnapshotSlice.util.updateQueryData(
               "getBudgetSnapshot",
@@ -84,8 +89,8 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
               }
             )
           );
-        } catch {
-          patchResult.undo();
+        } catch (err) {
+          console.error("createCategoryGroup reconcile failed", err);
         }
       },
     }),
@@ -279,30 +284,37 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
               delete draft.categoryGroups.user[arg.categoryGroupId];
 
               // Re-index remaining category groups
-              const groups = Object.values(draft.categoryGroups.user).sort(
+              const remaining = Object.values(draft.categoryGroups.user).sort(
                 (a, b) => a.position - b.position
               );
 
-              groups.forEach((group, index) => {
-                group.position = index;
+              remaining.forEach((g, index) => {
+                g.position = index;
               });
 
               draft.categoryGroups.user = Object.fromEntries(
-                groups.map((group) => [group.id, group])
+                remaining.map((g) => [g.id, g])
               );
             }
           )
         );
 
-        try {
-          const { data } = await queryFulfilled;
+        let data: DeleteCategoryGroupResult;
 
+        try {
+          ({ data } = await queryFulfilled);
+        } catch {
+          patchResult.undo();
+          return;
+        }
+
+        try {
           dispatch(
             budgetSnapshotSlice.util.updateQueryData(
               "getBudgetSnapshot",
               undefined,
               (draft) => {
-                // Deleted categoryGroup
+                // Deleted category group
                 delete draft.categoryGroups.user[data.deleted.categoryGroup.id];
 
                 // Deleted categories
@@ -310,20 +322,9 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
                   delete draft.categories.user[category.id];
                 }
 
-                // Updated transactions
-                for (const transaction of Object.values(
-                  data.updated.transactions
-                )) {
-                  draft.transactions[transaction.id] = transaction;
-                }
-
-                // Updated category groups
-                for (const patch of data.updated.categoryGroups) {
-                  const group = draft.categoryGroups.user[patch.id];
-
-                  if (!group) continue;
-
-                  group.position = patch.position;
+                // Deleted months
+                for (const month of Object.values(data.deleted.months)) {
+                  delete draft.months[month.id];
                 }
 
                 // Updated transactions
@@ -337,11 +338,24 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
                 for (const month of Object.values(data.updated.months)) {
                   draft.months[month.id] = month;
                 }
+
+                // Updated category group positions
+                for (const patch of data.updated.categoryGroups) {
+                  const group = draft.categoryGroups.user[patch.id];
+                  if (group) group.position = patch.position;
+                }
+
+                // Keep key order in line with position
+                draft.categoryGroups.user = Object.fromEntries(
+                  Object.values(draft.categoryGroups.user)
+                    .sort((a, b) => a.position - b.position)
+                    .map((g) => [g.id, g])
+                );
               }
             )
           );
-        } catch {
-          patchResult.undo();
+        } catch (err) {
+          console.error("deleteCategoryGroup reconcile failed", err);
         }
       },
     }),
