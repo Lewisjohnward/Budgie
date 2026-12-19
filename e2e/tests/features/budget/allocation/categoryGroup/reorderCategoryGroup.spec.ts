@@ -6,6 +6,8 @@ import {
   expectCategoryGroups,
   expectGroupCategories,
 } from "../../helpers/allocation.helpers";
+import { assertBeforeAndAfterReload } from "../../../../helpers/assertion.helpers";
+import { assertSurvivesNavigation } from "../../helpers/assertion.helpers";
 
 test.describe("category group", () => {
   test.describe("reorder", () => {
@@ -22,15 +24,14 @@ test.describe("category group", () => {
 
       await dragCategoryGroup(page, "Bills", "Everyday");
 
-      await expectCategoryGroups(page, ["Bills", "Everyday"]);
-      await expectGroupCategories(page, "Bills", ["Broadband", "Rent"]);
-      await expectGroupCategories(page, "Everyday", ["Groceries", "Gym"]);
+      const expectReordered = async () => {
+        await expectCategoryGroups(page, ["Bills", "Everyday"]);
+        await expectGroupCategories(page, "Bills", ["Broadband", "Rent"]);
+        await expectGroupCategories(page, "Everyday", ["Groceries", "Gym"]);
+      };
 
-      await page.reload();
-
-      await expectCategoryGroups(page, ["Bills", "Everyday"]);
-      await expectGroupCategories(page, "Bills", ["Broadband", "Rent"]);
-      await expectGroupCategories(page, "Everyday", ["Groceries", "Gym"]);
+      await assertSurvivesNavigation(page, expectReordered);
+      await assertBeforeAndAfterReload(page, expectReordered);
     });
 
     test("does not reorder category groups when dragged outside the category container", async ({
