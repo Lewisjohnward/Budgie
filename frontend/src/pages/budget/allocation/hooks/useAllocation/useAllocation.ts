@@ -416,7 +416,12 @@ export function buildCategoryGroupViews({
       currentCategoryMonthMap,
       categoryMetricsById,
     });
-  }, [categories, categoryGroups, currentCategoryMonthMap]);
+  }, [
+    categories,
+    categoryGroups,
+    currentCategoryMonthMap,
+    categoryMetricsById,
+  ]);
 
   const metrics = useMemo(() => {
     return buildCategoryGroupMetrics({
