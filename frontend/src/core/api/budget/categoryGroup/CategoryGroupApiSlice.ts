@@ -153,30 +153,43 @@ export const categoryGroupApiSlice = apiSlice.injectEndpoints({
           )
         );
 
-        try {
-          const { data } = await queryFulfilled;
+        let data: UpdateCategoryGroupResult;
 
+        try {
+          ({ data } = await queryFulfilled);
+        } catch {
+          patchResult.undo();
+          return;
+        }
+
+        try {
           dispatch(
             budgetSnapshotSlice.util.updateQueryData(
               "getBudgetSnapshot",
               undefined,
               (draft) => {
-                const { categoryGroup } = data.updated;
+                const { categoryGroup, categoryGroups } = data.updated;
 
-                draft.categoryGroups.user[categoryGroup.id] = categoryGroup;
-
-                for (const patch of data.updated.categoryGroups) {
-                  const group = draft.categoryGroups.user[patch.id];
-
-                  if (!group) continue;
-
-                  group.position = patch.position;
+                const moved = draft.categoryGroups.user[categoryGroup.id];
+                if (moved) {
+                  moved.name = categoryGroup.name;
                 }
+
+                for (const patch of categoryGroups) {
+                  const group = draft.categoryGroups.user[patch.id];
+                  if (group) group.position = patch.position;
+                }
+
+                draft.categoryGroups.user = Object.fromEntries(
+                  Object.values(draft.categoryGroups.user)
+                    .sort((a, b) => a.position - b.position)
+                    .map((g) => [g.id, g])
+                );
               }
             )
           );
-        } catch {
-          patchResult.undo();
+        } catch (err) {
+          console.error("updateCategoryGroup reconcile failed", err);
         }
       },
     }),
