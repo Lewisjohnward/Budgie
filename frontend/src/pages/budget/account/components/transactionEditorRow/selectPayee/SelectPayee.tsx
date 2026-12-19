@@ -113,7 +113,7 @@ export function SelectPayee({ selectPayee }: SelectPayeeProps) {
                 {filteredAccounts.map((account) => (
                   <button
                     type="button"
-                    key={account.name}
+                    key={account.id}
                     className="block px-6 py-1 w-full text-left hover:bg-neutral-100 text-neutral-800"
                     onClick={() => {
                       select({
@@ -150,7 +150,7 @@ export function SelectPayee({ selectPayee }: SelectPayeeProps) {
                 ) : (
                   filteredPayees.map((payee) => (
                     <button
-                      key={payee.name}
+                      key={payee.id}
                       className="block px-6 py-1 w-full text-left hover:bg-neutral-100 text-neutral-600"
                       onClick={() =>
                         select({
