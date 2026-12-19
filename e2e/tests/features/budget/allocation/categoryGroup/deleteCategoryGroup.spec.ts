@@ -15,6 +15,8 @@ import {
   expectCategoryGroupMissing,
   expectCategoryGroupVisible,
 } from "../../helpers/categoryGroup.helpers";
+import { assertBeforeAndAfterReload } from "../../../../helpers/assertion.helpers";
+import { assertSurvivesNavigation } from "../../helpers/assertion.helpers";
 
 test.describe("category group", () => {
   test.describe("delete", () => {
@@ -27,7 +29,12 @@ test.describe("category group", () => {
 
       await deleteCategoryGroup(page, "Important");
 
-      await expectCategoryGroupMissing(page, "Important");
+      const expectDeleted = async () => {
+        await expectCategoryGroupMissing(page, "Important");
+      };
+
+      await assertSurvivesNavigation(page, expectDeleted);
+      await assertBeforeAndAfterReload(page, expectDeleted);
     });
 
     test("can delete category group containing assigned money", async ({
@@ -40,10 +47,14 @@ test.describe("category group", () => {
 
       await confirmDelete(page);
 
-      await expectCategoryGroupMissing(page, "Important");
-      await expectCategoryMissing(page, "Groceries");
+      const expectDeleted = async () => {
+        await expectCategoryGroupMissing(page, "Important");
+        await expectCategoryMissing(page, "Groceries");
+        await expect(page.getByText(/all money assigned/i)).toBeVisible();
+      };
 
-      await expect(page.getByText(/all money assigned/i)).toBeVisible();
+      await assertSurvivesNavigation(page, expectDeleted);
+      await assertBeforeAndAfterReload(page, expectDeleted);
     });
 
     test("can cancel deleting category group", async ({ page, request }) => {
@@ -73,13 +84,18 @@ test.describe("category group", () => {
 
       await confirmDelete(page);
 
-      await expectCategoryGroupMissing(page, "Important");
-      await expectCategoryMissing(page, "Groceries");
+      const expectDeleted = async () => {
+        await expectCategoryGroupMissing(page, "Important");
+        await expectCategoryMissing(page, "Groceries");
 
-      await expectCategoryAmounts(page, "Unplanned", {
-        activity: /-£10.00/i,
-        available: /-£10.00/i,
-      });
+        await expectCategoryAmounts(page, "Unplanned", {
+          activity: /-£10.00/i,
+          available: /-£10.00/i,
+        });
+      };
+
+      await assertSurvivesNavigation(page, expectDeleted);
+      await assertBeforeAndAfterReload(page, expectDeleted);
 
       await navigateToAccount(page, /test account/i);
 
