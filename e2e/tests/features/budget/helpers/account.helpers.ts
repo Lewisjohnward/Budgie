@@ -62,16 +62,37 @@ export const formatCurrency = (amount: number): string => {
   return `${sign}£ ${formattedAmount}`;
 };
 
+/** Verifies the account balance displayed on the account page. */
+export const assertBalance = async (
+  page: Page,
+  expectedBalance: number
+): Promise<void> => {
+  const formattedExpectedBalance = formatCurrency(expectedBalance);
+
+  const accountBalance = page.getByTestId("account-balance");
+  await expect(accountBalance.locator("dd")).toHaveText(
+    formattedExpectedBalance
+  );
+};
+
+/** Verifies the account balance in the navbar */
+export const assertAccountHasBalance = async (
+  page: Page,
+  accountName: string,
+  expectedBalance: number
+): Promise<void> => {
+  const formattedExpectedBalance = formatCurrency(expectedBalance);
+
+  const accountLink = page.getByRole("link", { name: accountName });
+  await expect(accountLink.getByText(formattedExpectedBalance)).toBeVisible();
+};
+
+/** Verifies the account balance on account page and in the navbar */
 export const assertAccountBalance = async (
   page: Page,
   accountName: string,
   expectedBalance: number
 ): Promise<void> => {
-  const formattedBalance = formatCurrency(expectedBalance);
-
-  const balance = page.getByTestId("account-balance");
-  await expect(balance.locator("dd")).toHaveText(formattedBalance);
-
-  const account = page.getByRole("link", { name: accountName });
-  await expect(account.getByText(formattedBalance)).toBeVisible();
+  await assertBalance(page, expectedBalance);
+  await assertAccountHasBalance(page, accountName, expectedBalance);
 };
