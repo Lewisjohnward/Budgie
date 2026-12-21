@@ -218,6 +218,15 @@ type TransactionExpectation = {
   inflow: number;
 };
 
+export const assertTransactions = async (
+  page: Page,
+  expected: TransactionExpectation[]
+) => {
+  for (const transaction of expected) {
+    await assertTransaction(page, transaction);
+  }
+};
+
 export const assertTransaction = async (
   page: Page,
   expected: TransactionExpectation
@@ -226,9 +235,16 @@ export const assertTransaction = async (
     name: "Transactions",
   });
 
+  const expectedPayee = expected.payee
+    ? expected.payee.type === "transfer"
+      ? `Transfer: ${expected.payee.account}`
+      : expected.payee.name
+    : "";
+
   const transaction = transactions
     .getByRole("row")
-    .filter({ hasText: expected.memo });
+    .filter({ hasText: expected.memo })
+    .filter({ hasText: expectedPayee });
 
   await expect(transaction).toBeVisible();
 
@@ -257,21 +273,18 @@ export const assertTransaction = async (
     expected.date.toLocaleDateString("en-GB")
   );
 
-  const expectedPayee = expected.payee
-    ? expected.payee.type === "transfer"
-      ? `Transfer: ${expected.payee.account}`
-      : expected.payee.name
-    : "";
-
   await expect(cells.nth(columnIndices[1])).toHaveText(expectedPayee);
 
   await expect(cells.nth(columnIndices[2])).toHaveText(
     expected.category ? expected.category : ""
   );
+
   await expect(cells.nth(columnIndices[3])).toHaveText(expected.memo);
+
   await expect(cells.nth(columnIndices[4])).toHaveText(
     expected.outflow === 0 ? "" : formatCurrency(expected.outflow)
   );
+
   await expect(cells.nth(columnIndices[5])).toHaveText(
     expected.inflow === 0 ? "" : formatCurrency(expected.inflow)
   );
@@ -399,6 +412,65 @@ export const duplicateTransactions = async (page: Page, memos: string[]) => {
       name: "duplicate",
     })
     .click();
+};
+
+type TransactionSelector = {
+  memo: string;
+  payee?: string;
+};
+
+export const moveTransactionsViaContextMenu = async (
+  page: Page,
+  transactions: TransactionSelector[],
+  account: string
+) => {
+  for (const { memo, payee } of transactions) {
+    let transaction = getTransactionRow(page, memo);
+
+    if (payee) {
+      transaction = transaction.filter({
+        hasText: `Transfer: ${payee}`,
+      });
+    }
+
+    await transaction.click({ modifiers: ["ControlOrMeta"] });
+  }
+
+  const { memo, payee } = transactions[transactions.length - 1];
+  let lastTransaction = getTransactionRow(page, memo);
+
+  if (payee) {
+    lastTransaction = lastTransaction.filter({
+      hasText: `Transfer: ${payee}`,
+    });
+  }
+
+  await lastTransaction.click({ button: "right" });
+
+  await page.getByRole("menuitem", { name: "move" }).hover();
+  await page.getByRole("menuitem", { name: account }).click();
+};
+
+export const moveTransactionsViaActionBar = async (
+  page: Page,
+  transactions: TransactionSelector[],
+  account: string
+) => {
+  for (const { memo, payee } of transactions) {
+    let transaction = getTransactionRow(page, memo);
+
+    if (payee) {
+      transaction = transaction.filter({
+        hasText: `Transfer: ${payee}`,
+      });
+    }
+
+    await transaction.click({ modifiers: ["ControlOrMeta"] });
+  }
+
+  await page.getByRole("button", { name: "more" }).click();
+  await page.getByRole("menuitem", { name: "move" }).hover();
+  await page.getByRole("menuitem", { name: account }).click();
 };
 
 export const deleteTransactions = async (page: Page, memos: string[]) => {
