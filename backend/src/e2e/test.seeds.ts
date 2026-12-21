@@ -22,6 +22,7 @@ import { seedTransferTransaction } from "./seeds/budget/account/transaction/seed
 import { seedContextMenuDeleteTransferTransaction } from "./seeds/budget/account/transaction/seedContextMenuDeleteTransferTransaction";
 import { seedContextMenuDuplicateTransferTransaction } from "./seeds/budget/account/transaction/seedContextMenuDuplicateTransferTransactions";
 import { seedEditTransferTransaction } from "./seeds/budget/account/transaction/seedEditTransferTransaction";
+import { seedMoveTransaction } from "./seeds/budget/account/transaction/seedMoveTransaction";
 
 export const seeds = {
   login: seedLogin,
@@ -48,6 +49,7 @@ export const seeds = {
 
   "edit-normal-transaction": seedEditNormalTransaction,
   "edit-transfer-transaction": seedEditTransferTransaction,
+  "move-transaction": seedMoveTransaction,
 
   "context-menu-duplicate-outflow-transaction":
     seedContextMenuDuplicateOutflowTransaction,
