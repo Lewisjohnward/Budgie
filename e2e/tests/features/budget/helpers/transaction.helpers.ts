@@ -320,10 +320,16 @@ export const assertTransactionRowByLocator = async (
 
   const cells = row.getByRole("cell");
 
+  const expectedPayee = !expected.payee
+    ? ""
+    : expected.payee.type === "transfer"
+      ? `Transfer: ${expected.payee.account}`
+      : expected.payee.name;
+
   const expectedValues = [
     expected.date.toLocaleDateString("en-GB"),
-    expected.payee ? expected.payee : "",
-    expected.category ? expected.category : "",
+    expectedPayee,
+    expected.category ?? "",
     expected.memo,
     expected.outflow === 0 ? "" : formatCurrency(expected.outflow),
     expected.inflow === 0 ? "" : formatCurrency(expected.inflow),
