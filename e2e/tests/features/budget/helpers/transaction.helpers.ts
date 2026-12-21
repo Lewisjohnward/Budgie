@@ -98,7 +98,7 @@ export const selectDate = async (page: Page, date: Date) => {
 
 export const selectPayee = async (page: Page, payee: string) => {
   const textBox = page.getByRole("textbox", { name: "Payee" });
-  textBox.click();
+  await textBox.click();
   await textBox.clear();
 
   if (payee === "") {
