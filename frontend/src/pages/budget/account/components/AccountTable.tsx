@@ -303,6 +303,10 @@ export function AccountTable({
         rowCount={table.numberOfRows}
         display={table.displaySelectionModal}
         cancel={table.cancelSelection}
+        onDeleteSelected={onDeleteSelected}
+        onDuplicateSelected={onDuplicateSelected}
+        onMoveTransactions={onMoveTransactions}
+        transferableAccounts={transferableAccounts}
       />
     </>
   );

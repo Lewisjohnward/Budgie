@@ -16,6 +16,14 @@ export const assertTableColumns = (expectedColumns: string[]) => {
   expect(actualColumns).toEqual(expectedColumns);
 };
 
+export const selectTransaction = async (user: UserEvent, memo: string) => {
+  const row = await getTransactionRow(memo);
+
+  await user.click(row);
+
+  expect(row).toHaveAttribute("aria-selected", "true");
+};
+
 export const getTransactionRow = async (memo: string) =>
   screen.findByRole("row", { name: new RegExp(memo, "i") });
 
