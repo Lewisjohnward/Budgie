@@ -15,7 +15,6 @@ import {
   createTransaction,
   setPayeeField,
   assertCategoryFieldState,
-  focusPayeeInput,
   assertTransferOptions,
 } from "../../helpers/table.helpers";
 import { createTransactionHandler } from "./transactionEditor.msw";
@@ -164,14 +163,12 @@ describe("transaction editor row", () => {
     describe("payee", () => {
       it("lists the other accounts as transfer options after switching accounts", async () => {
         await openTransactionEditor(user);
-        await focusPayeeInput(user);
-        await assertTransferOptions(["test-account 2"]);
+        await assertTransferOptions(user, ["test-account 2"]);
 
         await goToAccount(user, "test-account 2");
 
         await openTransactionEditor(user);
-        await focusPayeeInput(user);
-        await assertTransferOptions(["test-account 1"]);
+        await assertTransferOptions(user, ["test-account 1"]);
       });
     });
   });

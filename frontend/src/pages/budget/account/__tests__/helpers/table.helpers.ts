@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/core/utils/formatCurrency";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { UserEvent } from "@testing-library/user-event";
 
 export const assertTableColumns = (expectedColumns: string[]) => {
@@ -98,20 +98,20 @@ export const setPayeeField = async (
 };
 
 export const assertTransferOptions = async (
-  transferableAccountNames: string[]
+  user: UserEvent,
+  accountNames: string[]
 ) => {
-  const expected = transferableAccountNames
-    .map((name) => `To/From ${name}`)
-    .sort();
+  const payeeInput = await screen.findByRole("textbox", { name: /payee/i });
+  await user.click(payeeInput);
 
-  await waitFor(() => {
-    const actual = screen
-      .queryAllByRole("button", { name: /^To\/From / })
-      .map((option) => option.textContent?.trim())
-      .sort();
+  const heading = await screen.findByText("Payments and Transfers");
+  const section = within(heading.parentElement!);
 
-    expect(actual).toEqual(expected);
-  });
+  const options = section
+    .queryAllByRole("button")
+    .map((option) => option.textContent);
+
+  expect(options).toEqual(accountNames.map((name) => `To/From ${name}`));
 };
 
 export const createTransaction = async (
