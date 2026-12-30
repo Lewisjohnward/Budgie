@@ -1,6 +1,6 @@
 import { Ellipsis, X } from "lucide-react";
 import { Button } from "@/core/components/uiLibrary/button";
-import { MdMoveToInbox } from "react-icons/md";
+import { MdDelete, MdMoveToInbox } from "react-icons/md";
 import {
   Dialog,
   DialogContent,
@@ -17,19 +17,25 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/core/components/uiLibrary/dropdown-menu";
-import { DropdownMenuArrow } from "@radix-ui/react-dropdown-menu";
+import {
+  DropdownMenuArrow,
+  DropdownMenuSeparator,
+} from "@radix-ui/react-dropdown-menu";
 import { useBudgetSnapshot } from "../../allocation/hooks/useAllocation/useCategories";
 import { useMemo } from "react";
 import {
+  AccountBranded,
   CategorySystemBranded,
   CategoryUserBranded,
 } from "@/core/types/NormalizedData";
 import {
+  AccountId,
   CategoryGroupId,
   CategoryId,
   TransactionId,
 } from "../../allocation/types/types";
 import { useEditBulkTransactionsMutation } from "@/core/api/budget/transaction/transactionApiSlice";
+import { FaCopy, FaArrowRight } from "react-icons/fa";
 
 type CategoryGroupView = {
   categories: (CategoryUserBranded | CategorySystemBranded)[];
@@ -43,6 +49,10 @@ type ActionBarProps = {
   rowCount: number;
   display: boolean;
   cancel: () => void;
+  onDeleteSelected: () => void;
+  onDuplicateSelected: () => void;
+  onMoveTransactions: (accountId: AccountId) => void;
+  transferableAccounts: AccountBranded[];
 };
 
 export function ActionBar({
@@ -50,6 +60,10 @@ export function ActionBar({
   rowCount,
   display,
   cancel,
+  onDeleteSelected,
+  onDuplicateSelected,
+  onMoveTransactions,
+  transferableAccounts,
 }: ActionBarProps) {
   const { data } = useBudgetSnapshot();
 
@@ -174,6 +188,50 @@ export function ActionBar({
               More
             </Button>
           </DropdownMenuTrigger>
+
+          <DropdownMenuContent className="w-56 text-gray-700">
+            <DropdownMenuArrow className="fill-white" width={10} height={10} />
+
+            <DropdownMenuItem
+              onClick={onDeleteSelected}
+              className="justify-start gap-4"
+            >
+              <MdDelete />
+              Delete
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onClick={onDuplicateSelected}
+              className="justify-start gap-4"
+            >
+              <FaCopy />
+              Duplicate
+            </DropdownMenuItem>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="justify-start gap-4">
+                <FaArrowRight />
+                Move to account
+              </DropdownMenuSubTrigger>
+
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent className="w-56">
+                  {transferableAccounts.map((account) => (
+                    <DropdownMenuItem
+                      key={account.id}
+                      onSelect={() => {
+                        onMoveTransactions(account.id);
+                      }}
+                    >
+                      {account.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
         </DropdownMenu>
       </DialogContent>
     </Dialog>
