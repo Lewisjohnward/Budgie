@@ -56,6 +56,8 @@ function AccountContent({
     uncategorisedTransactions,
     handleDeleteSelectedTransactions,
     handleDuplicateTransactions,
+    handleMoveTransactions,
+    transferableAccounts,
   } = useAccount(accountId);
 
   // TODO:(lewis 2025-12-03 12:57) can this go in useAccount?
@@ -112,6 +114,8 @@ function AccountContent({
           onDeleteSelected={handleDeleteSelectedTransactions}
           onDuplicateSelected={handleDuplicateTransactions}
           disableVirtualisation={disableVirtualisation}
+          onMoveTransactions={handleMoveTransactions}
+          transferableAccounts={transferableAccounts}
         />
       }
     />

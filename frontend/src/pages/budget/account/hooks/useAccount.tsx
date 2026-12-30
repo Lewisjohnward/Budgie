@@ -6,12 +6,20 @@ import { AccountId } from "../../allocation/types/types";
 import {
   useDeleteTransactionsMutation,
   useDuplicateTransactionsMutation,
+  useEditBulkTransactionsMutation,
 } from "@/core/api/budget/transaction/transactionApiSlice";
+import { useBudgetSnapshot } from "../../allocation/hooks/useAllocation/useCategories";
+import { getMovableTransactionIds } from "./getMovableTransactionIds";
 
 export const useAccount = (accountId: AccountId) => {
   const {
+    data: { transactions },
+  } = useBudgetSnapshot();
+
+  const {
     selectedAccount,
     accountsAvailable,
+    transferableAccounts,
     numberOfUncategorisedTransactions,
   } = useAccountData({ accountId });
   const transactionTable = useTransactionTable(selectedAccount);
@@ -77,6 +85,19 @@ export const useAccount = (accountId: AccountId) => {
 
   const [deleteTransactions] = useDeleteTransactionsMutation();
   const [duplicateTransactions] = useDuplicateTransactionsMutation();
+  const [editTransactions] = useEditBulkTransactionsMutation();
+
+  const handleMoveTransactions = (accountId: AccountId) => {
+    const transactionIds = getMovableTransactionIds(
+      transactionTable.selectedRowIds,
+      transactions,
+      accountId
+    );
+
+    if (transactionIds.length === 0) return;
+
+    editTransactions({ transactionIds, updates: { accountId } });
+  };
 
   const handleDeleteSelectedTransactions = () => {
     deleteTransactions({ transactionIds: transactionTable.selectedRowIds });
@@ -112,6 +133,8 @@ export const useAccount = (accountId: AccountId) => {
     // crud
     handleDeleteSelectedTransactions,
     handleDuplicateTransactions,
+    handleMoveTransactions,
+    transferableAccounts,
 
     openTransactionEditor,
     transactionEditor: {
