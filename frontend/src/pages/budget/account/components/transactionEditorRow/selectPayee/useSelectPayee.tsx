@@ -135,21 +135,15 @@ export const useSelectPayee = (
     });
   };
 
-  const filteredPayees = useMemo(
-    () =>
-      inputState.status === "idle"
-        ? userPayees
-        : userPayees.filter((p) => p.name.includes(value)),
-    [userPayees, value, inputState.status]
-  );
+  const isIdle = inputState.status === "idle";
 
-  const filteredAccounts = useMemo(
-    () =>
-      inputState.status === "idle"
-        ? transferableAccounts
-        : transferableAccounts.filter((a) => a.name.includes(value)),
-    [transferableAccounts, value, inputState.status]
-  );
+  const filteredPayees = isIdle
+    ? userPayees
+    : userPayees.filter((p) => p.name.includes(value));
+
+  const filteredAccounts = isIdle
+    ? transferableAccounts
+    : transferableAccounts.filter((a) => a.name.includes(value));
 
   // TODO:(lewis 2025-12-03 12:18) when selecting account needs to say to/from acc
   // TODO:(lewis 2025-12-03 12:18) do i need a select action?
