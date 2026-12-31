@@ -1,5 +1,8 @@
 import { BudgetSnapshot } from "@/core/types/NormalizedData";
-import { TransactionId, AccountId } from "../../allocation/types/types";
+import {
+  TransactionId,
+  AccountId,
+} from "@/pages/budget/allocation/types/types";
 
 /**
  * Filters the selected transactions down to those that can be moved to the

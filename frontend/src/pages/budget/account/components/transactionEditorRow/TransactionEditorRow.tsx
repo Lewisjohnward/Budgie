@@ -1,7 +1,7 @@
 import { Input } from "@/core/components/uiLibrary/input";
 import { FormProvider } from "react-hook-form";
 import { TableCell, TableRow } from "@/core/components/uiLibrary/table";
-import { TransactionEditor } from "../../hooks/useAccount";
+import { TransactionEditor } from "../../hooks/useAccount/useAccount";
 import { SelectPayee } from "./selectPayee";
 import { SelectCategory } from "./selectCategory";
 import { SelectDate } from "./selectDate/SelectDate";

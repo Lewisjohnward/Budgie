@@ -8,8 +8,8 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { columns } from "../components/columns";
-import { AccountOverview } from "./useAccountData/types";
+import { columns } from "../../../components/columns";
+import { AccountOverview } from "../types";
 
 const GLOBAL_FILTER_COLUMN_IDS = [
   "date",

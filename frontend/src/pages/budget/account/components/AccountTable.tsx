@@ -24,7 +24,10 @@ import { TransactionEditorRow } from "./transactionEditorRow/TransactionEditorRo
 import { ActionBar } from "./ActionBar";
 import clsx from "clsx";
 import { Button } from "@/core/components/uiLibrary/button";
-import { TransactionEditor, TransactionTable } from "../hooks/useAccount";
+import {
+  TransactionEditor,
+  TransactionTable,
+} from "../hooks/useAccount/useAccount";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 import { AccountId } from "../../allocation/types/types";

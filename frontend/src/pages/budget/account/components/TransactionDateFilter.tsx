@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/components/uiLibrary/select";
-import { DateFilterState } from "../hooks/useTransactionTable";
+import { DateFilterState } from "../hooks/useAccount/useTransactionTable/useTransactionTable";
 
 type TransactionDateFilterProps = {
   dateFilter: DateFilterState;

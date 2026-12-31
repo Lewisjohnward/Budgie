@@ -1,6 +1,6 @@
 import { TableRow, TableCell } from "@/core/components/uiLibrary/table";
 import { Button } from "@/core/components/uiLibrary/button";
-import { TransactionEditorMode } from "../../hooks/useTransactionEditor";
+import { TransactionEditorMode } from "../../hooks/useAccount/useTransactionEditor/useTransactionEditor";
 
 type TransactionEditorActionsProps = {
   showWarning: boolean;

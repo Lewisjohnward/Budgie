@@ -7,7 +7,7 @@ import {
   asCategoryId,
   asAccountId,
   asTransactionId,
-} from "../../allocation/types/types";
+} from "../../../../allocation/types/types";
 import { getMovableTransactionIds } from "./getMovableTransactionIds";
 
 const a = asAccountId("acc_a");

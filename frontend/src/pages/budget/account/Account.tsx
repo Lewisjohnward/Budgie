@@ -5,7 +5,7 @@ import { AccountHeader } from "./components/AccountHeader";
 import { AccountInfo } from "./components/AccountInfo";
 import { AccountActions } from "./components/AccountActions";
 import { AccountTable } from "./components/AccountTable";
-import { useAccount } from "./hooks/useAccount";
+import { useAccount } from "./hooks/useAccount/useAccount";
 import { useBudgetSnapshot } from "@/pages/budget/allocation/hooks/useAllocation/useCategories";
 import { AccountId } from "@/pages/budget/allocation/types/types";
 import { useEffect } from "react";
@@ -85,7 +85,7 @@ function AccountContent({
     <AccountLayout
       alert={
         <AccountAlert
-          onClick={() => {}}
+          onClick={() => { }}
           count={uncategorisedTransactions.count}
         />
       }

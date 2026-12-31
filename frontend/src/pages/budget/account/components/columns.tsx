@@ -4,7 +4,7 @@ import {
   createColumnHelper,
   HeaderContext,
 } from "@tanstack/react-table";
-import { DetailedTransaction } from "../hooks/useAccountData/types";
+import { DetailedTransaction } from "../hooks/useAccount/types";
 import { Checkbox } from "@/core/components/uiLibrary/checkbox";
 
 // date column sizing
