@@ -1,18 +1,16 @@
 import { ApiBudgetSnapshot } from "@/core/types/exported-types";
 import { screen, within } from "@testing-library/react";
-import { server, setupTestServer } from "../../__helpers__/msw/server";
+import { setupTestServer } from "../../__helpers__/msw/server";
 import { setSnapshot } from "../../__helpers__/msw/state";
 import { renderAccountPage } from "../../__helpers__/testUtils";
 import { setupUser, getUser } from "../../__helpers__/user";
 import { getTransactionRow } from "../../helpers/table.helpers";
-import { createTransactionHandler } from "./selection.msw";
 import { baseSnapshot } from "./selection.snapshot";
 
 setupTestServer();
 
 const setupTransactionSelectionTest = (snapshot: ApiBudgetSnapshot) => {
   setSnapshot(snapshot);
-  server.use(createTransactionHandler);
   renderAccountPage();
   setupUser();
 };
