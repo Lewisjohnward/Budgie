@@ -1,13 +1,13 @@
 import { useBudgetSnapshot } from "@/pages/budget/allocation/hooks/useAllocation/useCategories";
 import { AccountId } from "@/pages/budget/allocation/types/types";
 import { useMemo } from "react";
+import { AccountBranded } from "@/core/types/NormalizedData";
 import {
+  AccountOverview,
   CategoriesById,
   CategoryGroupsById,
   DetailedTransaction,
-  AccountOverview,
-} from "./types";
-import { AccountBranded } from "@/core/types/NormalizedData";
+} from "../types";
 
 // Input
 type UseAccountDataParams = {

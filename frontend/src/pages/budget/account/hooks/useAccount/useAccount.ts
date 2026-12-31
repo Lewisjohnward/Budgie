@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
-import { useTransactionTable } from "./useTransactionTable";
-import { useTransactionEditor } from "./useTransactionEditor";
-import { useAccountData } from "./useAccountData/useAccountData";
-import { AccountId } from "../../allocation/types/types";
 import {
   useDeleteTransactionsMutation,
   useDuplicateTransactionsMutation,
   useEditBulkTransactionsMutation,
 } from "@/core/api/budget/transaction/transactionApiSlice";
-import { useBudgetSnapshot } from "../../allocation/hooks/useAllocation/useCategories";
-import { getMovableTransactionIds } from "./getMovableTransactionIds";
+import { useBudgetSnapshot } from "@/pages/budget/allocation/hooks/useAllocation/useCategories";
+import { AccountId } from "@/pages/budget/allocation/types/types";
+import { useAccountData } from "./useAccountData/useAccountData";
+import { useTransactionEditor } from "./useTransactionEditor/useTransactionEditor";
+import { useTransactionTable } from "./useTransactionTable/useTransactionTable";
+import { getMovableTransactionIds } from "./utils/getMovableTransactionIds";
 
 export const useAccount = (accountId: AccountId) => {
   const {
