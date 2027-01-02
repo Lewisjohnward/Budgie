@@ -8,9 +8,17 @@ import { baseSnapshot } from "./actionBar.snapshot";
 import {
   openMoveSubmenu,
   assertMoveDestinations,
+  openContextMenu,
 } from "../../helpers/contextMenu.helpers";
-import { selectTransaction } from "../../helpers/table.helpers";
-import { openActionBarMenu } from "../../helpers/actionBar.helpers";
+import {
+  assertTransactionIsSelected,
+  selectTransaction,
+} from "../../helpers/table.helpers";
+import {
+  assertActionBarIsHidden,
+  assertActionBarIsVisible,
+  openActionBarMenu,
+} from "../../helpers/actionBar.helpers";
 import { UserEvent } from "@testing-library/user-event";
 
 setupTestServer();
@@ -58,6 +66,22 @@ describe("transaction action bar", () => {
         "test-account 2",
         "test-account 3",
       ]);
+    });
+
+    it("hides while the context menu is open", async () => {
+      user = await setupTransactionEditorTest(baseSnapshot);
+      await selectTransaction(user, "test transaction");
+      await assertActionBarIsVisible();
+
+      await openContextMenu(user, { memo: "test transaction" });
+      await assertActionBarIsHidden();
+
+      await user.keyboard("{Escape}");
+      await assertActionBarIsVisible();
+      await assertTransactionIsSelected("test transaction");
+
+      await user.keyboard("{Escape}");
+      await assertActionBarIsHidden();
     });
   });
 });

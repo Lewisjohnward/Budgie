@@ -183,7 +183,11 @@ export function AccountTable({
               )}
 
               {rowsToRender.map(({ row, index }) => (
-                <ContextMenu modal key={row.id}>
+                <ContextMenu
+                  modal
+                  key={row.id}
+                  onOpenChange={table.onContextMenuOpenChange}
+                >
                   <ContextMenuTrigger asChild>
                     <TableRow
                       data-index={index}

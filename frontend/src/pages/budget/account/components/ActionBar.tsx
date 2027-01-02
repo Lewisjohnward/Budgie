@@ -127,6 +127,7 @@ export function ActionBar({
   return (
     <Dialog open={display} modal={false}>
       <DialogContent
+        onEscapeKeyDown={cancel}
         onOpenAutoFocus={(e) => e.preventDefault()}
         className="max-w-fit flex items-center px-2 h-12 bg-sky-950 border-none rounded-xl text-white shadow-none [&>button:last-child]:hidden"
         position="bc"

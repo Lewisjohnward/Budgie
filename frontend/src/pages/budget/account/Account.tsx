@@ -68,6 +68,7 @@ function AccountContent({
           transactionEditor.cancel();
           return;
         }
+        if (e.defaultPrevented) return;
 
         table.cancelSelection();
       }

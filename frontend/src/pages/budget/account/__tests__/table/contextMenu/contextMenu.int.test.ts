@@ -9,7 +9,12 @@ import {
   openContextMenu,
   openMoveSubmenu,
   assertMoveDestinations,
+  assertContextMenuIsHidden,
 } from "../../helpers/contextMenu.helpers";
+import {
+  selectTransaction,
+  assertTransactionIsSelected,
+} from "../../helpers/table.helpers";
 
 setupTestServer();
 
@@ -23,6 +28,17 @@ const setupTransactionEditorTest = async (
 };
 
 describe("transaction context menu", () => {
+  it("closes on Escape and keeps the selection", async () => {
+    const user = await setupTransactionEditorTest(baseSnapshot);
+    await assertAccountTitle("test-account 1");
+
+    await selectTransaction(user, "test transaction");
+    await openContextMenu(user, { memo: "test transaction" });
+    await user.keyboard("{Escape}");
+
+    await assertContextMenuIsHidden();
+    await assertTransactionIsSelected("test transaction");
+  });
   describe("move", () => {
     it("offers only the other accounts from a single account", async () => {
       const user = await setupTransactionEditorTest(baseSnapshot);
