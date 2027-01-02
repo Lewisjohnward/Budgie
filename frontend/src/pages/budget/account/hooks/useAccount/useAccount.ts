@@ -29,6 +29,8 @@ export const useAccount = (accountId: AccountId) => {
       : { type: "ACCOUNT", accountId: selectedAccount.id }
   );
 
+  const isDisplayingAllAccounts = selectedAccount.type === "ALL_ACCOUNTS";
+
   const handleRowSelection = (
     e: React.MouseEvent<HTMLTableRowElement, MouseEvent>,
     row: any
@@ -96,6 +98,10 @@ export const useAccount = (accountId: AccountId) => {
 
     if (transactionIds.length === 0) return;
 
+    if (!isDisplayingAllAccounts) {
+      transactionTable.cancelSelection();
+    }
+
     editTransactions({ transactionIds, updates: { accountId } });
   };
 
@@ -116,8 +122,6 @@ export const useAccount = (accountId: AccountId) => {
 
     duplicateTransactions({ transactionIds });
   };
-
-  const isDisplayingAllAccounts = selectedAccount.name === "All Accounts";
 
   return {
     //account

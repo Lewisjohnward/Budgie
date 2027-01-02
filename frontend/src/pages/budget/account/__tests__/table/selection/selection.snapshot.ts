@@ -19,7 +19,10 @@ import {
 } from "@/pages/budget/allocation/__tests__/utils/entities/createCategoryGroup";
 import { createMemo } from "@/pages/budget/allocation/__tests__/utils/entities/createMemo";
 import { defaultMonth } from "@/pages/budget/allocation/__tests__/utils/entities/defaults";
-import { createNormalTransaction } from "@/pages/budget/allocation/__tests__/utils/entities/createTransaction";
+import {
+  createNormalTransaction,
+  createTransferTransaction,
+} from "@/pages/budget/allocation/__tests__/utils/entities/createTransaction";
 
 const monthKey = defaultMonth;
 
@@ -70,6 +73,10 @@ export const baseSnapshot: ApiBudgetSnapshot = {
       balance: 0,
       name: "test-account",
     }),
+    [accountIds.checking2]: createAccount(accountIds.checking2, {
+      balance: 0,
+      name: "test-account other",
+    }),
   },
   transactions: {
     [transactionIds.groceries]: createNormalTransaction({
@@ -99,6 +106,21 @@ export const baseSnapshot: ApiBudgetSnapshot = {
       categoryId: categoryIds.groceries,
       memo: "test transaction 4",
       outflow: 10,
+    }),
+    tx_transfer_out: createTransferTransaction({
+      id: "tx_transfer_out",
+      accountId: accountIds.checking1,
+      transferAccountId: accountIds.checking2,
+      transferTransactionId: "tx_transfer_in",
+      memo: "test transfer",
+      outflow: 10,
+    }),
+    tx_transfer_in: createTransferTransaction({
+      id: "tx_transfer_in",
+      accountId: accountIds.checking2,
+      transferAccountId: accountIds.checking1,
+      transferTransactionId: "tx_transfer_out",
+      inflow: 10,
     }),
   },
   payees: {},

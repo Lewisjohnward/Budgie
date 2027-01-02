@@ -244,3 +244,18 @@ export const assertCategoryFieldState = (state: "enabled" | "disabled") => {
     expect(categoryInput).toBeEnabled();
   }
 };
+
+export const assertTransactionIsSelected = async (memo: string) => {
+  expect(await getTransactionRow(memo)).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+};
+
+export const assertTransactionAccount = async (
+  memo: string,
+  account: string
+) => {
+  const row = await getTransactionRow(memo);
+  expect(await within(row).findByText(account)).toBeInTheDocument();
+};

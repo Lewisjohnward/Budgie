@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
 export const openContextMenu = async (
@@ -24,4 +24,19 @@ export const assertMoveDestinations = async (expected: string[]) => {
     .map((item) => item.textContent);
 
   expect(destinations).toEqual(expected);
+};
+
+export const moveTransaction = async (
+  user: UserEvent,
+  { memo, to }: { memo: string; to: string }
+) => {
+  await openContextMenu(user, { memo });
+  await openMoveSubmenu(user);
+
+  // user.click moves the pointer, which closes the Radix submenu in jsdom
+  fireEvent.click(await screen.findByRole("menuitem", { name: to }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument()
+  );
 };
