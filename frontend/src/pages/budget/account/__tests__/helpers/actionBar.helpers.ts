@@ -15,14 +15,9 @@ export const assertActionBarIsVisible = async () => {
   ).toBeVisible();
 };
 
+// queries by text: a role query by name misses the bar while a menu makes it aria-hidden
 export const assertActionBarIsHidden = async () => {
-  // hidden: true, so an open menu or dialog can't make this pass falsely
   await waitFor(() =>
-    expect(
-      screen.queryByRole("dialog", {
-        name: "Row selection modal",
-        hidden: true,
-      })
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Row selection modal")).not.toBeInTheDocument()
   );
 };

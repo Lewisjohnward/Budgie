@@ -40,3 +40,9 @@ export const moveTransaction = async (
     expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument()
   );
 };
+
+export const assertContextMenuIsHidden = async () => {
+  await waitFor(() =>
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+  );
+};

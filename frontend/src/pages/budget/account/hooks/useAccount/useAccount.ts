@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useDeleteTransactionsMutation,
   useDuplicateTransactionsMutation,
@@ -12,6 +12,8 @@ import { useTransactionTable } from "./useTransactionTable/useTransactionTable";
 import { getMovableTransactionIds } from "./utils/getMovableTransactionIds";
 
 export const useAccount = (accountId: AccountId) => {
+  const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+
   const {
     data: { transactions },
   } = useBudgetSnapshot();
@@ -133,6 +135,9 @@ export const useAccount = (accountId: AccountId) => {
       ...transactionTable,
       onRowSelection: handleRowSelection,
       onInteraction: handleTableInteraction,
+      displaySelectionModal:
+        transactionTable.displaySelectionModal && !isContextMenuOpen,
+      onContextMenuOpenChange: setIsContextMenuOpen,
     },
     // crud
     handleDeleteSelectedTransactions,
