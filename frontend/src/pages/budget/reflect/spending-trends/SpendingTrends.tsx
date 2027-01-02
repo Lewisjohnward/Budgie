@@ -6,9 +6,6 @@ const PAGE_KEY = "spending-trends" as const;
 export function SpendingTrends() {
   const { titleBarState } = useSpendingData(PAGE_KEY);
 
-  // TODO(lewis 2025-11-24 04:57): month state
-  // TODO(lewis 2025-11-24 04:57): category state
-  // TODO(lewis 2025-11-24 04:57): account state
 
   return (
     <div className="h-full pt-0 flex flex-col gap-2">
