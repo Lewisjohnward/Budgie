@@ -1,26 +1,41 @@
 import { ApiBudgetSnapshot } from "@/core/types/exported-types";
-import { screen, within } from "@testing-library/react";
-import { setupTestServer } from "../../__helpers__/msw/server";
+import { screen, waitFor, within } from "@testing-library/react";
+import { server, setupTestServer } from "../../__helpers__/msw/server";
 import { setSnapshot } from "../../__helpers__/msw/state";
 import { renderAccountPage } from "../../__helpers__/testUtils";
 import { setupUser, getUser } from "../../__helpers__/user";
-import { getTransactionRow } from "../../helpers/table.helpers";
+import {
+  assertTransactionAccount,
+  assertTransactionIsSelected,
+  getTransactionRow,
+} from "../../helpers/table.helpers";
 import { baseSnapshot } from "./selection.snapshot";
+import { moveTransaction } from "../../helpers/contextMenu.helpers";
+import {
+  assertActionBarIsHidden,
+  assertActionBarIsVisible,
+} from "../../helpers/actionBar.helpers";
+import { assertAccountTitle } from "../../helpers/account.helpers";
+import { editBulkTransactionsHandler } from "../../__helpers__/msw/transaction";
 
 setupTestServer();
 
-const setupTransactionSelectionTest = (snapshot: ApiBudgetSnapshot) => {
+const setupTransactionSelectionTest = async (
+  snapshot: ApiBudgetSnapshot,
+  { route = "/budget/account/acc_1", title = "test-account" } = {}
+) => {
   setSnapshot(snapshot);
-  renderAccountPage();
+  server.use(editBulkTransactionsHandler);
+  renderAccountPage(undefined, route);
   setupUser();
+  await assertAccountTitle(title);
 };
 
 describe("table", () => {
-  beforeEach(() => {
-    setupTransactionSelectionTest(baseSnapshot);
-  });
-
   describe("selection", () => {
+    beforeEach(async () => {
+      await setupTransactionSelectionTest(baseSnapshot);
+    });
     describe("row", () => {
       it("clicking on a transaction selects it", async () => {
         const user = getUser();
@@ -166,6 +181,52 @@ describe("table", () => {
         expect(transaction1.ariaSelected).toBe("false");
         expect(transaction2.ariaSelected).toBe("false");
       });
+    });
+  });
+
+  describe("selection after moving a transaction", () => {
+    const destination = "test-account other";
+
+    it("clears the selection in a single account", async () => {
+      await setupTransactionSelectionTest(baseSnapshot);
+
+      await moveTransaction(getUser(), {
+        memo: "test transaction 1",
+        to: destination,
+      });
+
+      await waitFor(() =>
+        expect(screen.queryByText("test transaction 1")).not.toBeInTheDocument()
+      );
+      await assertActionBarIsHidden();
+    });
+
+    it("keeps the transaction selected in All Accounts", async () => {
+      await setupTransactionSelectionTest(baseSnapshot, {
+        route: "/budget/account/all",
+        title: "All Accounts",
+      });
+
+      await moveTransaction(getUser(), {
+        memo: "test transaction 1",
+        to: destination,
+      });
+
+      await assertTransactionAccount("test transaction 1", destination);
+      await assertTransactionIsSelected("test transaction 1");
+      await assertActionBarIsVisible();
+    });
+
+    it("keeps the selection when nothing can be moved", async () => {
+      await setupTransactionSelectionTest(baseSnapshot);
+
+      await moveTransaction(getUser(), {
+        memo: "test transfer",
+        to: destination,
+      });
+
+      await assertTransactionIsSelected("test transfer");
+      await assertActionBarIsVisible();
     });
   });
 });
